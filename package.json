@@ -1,0 +1,40 @@
+{
+    "name": "quick-control",
+    "displayName": "Quick Control",
+    "description": "Quick settings sidebar",
+    "version": "0.1.0",
+    "publisher": "uruifi-local",
+    "engines": {
+        "vscode": "^1.85.0"
+    },
+    "categories": [
+        "Other"
+    ],
+    "main": "./extension.js",
+    "activationEvents": [
+        "onView:quickControl.panel"
+    ],
+    "contributes": {
+        "viewsContainers": {
+            "activitybar": [
+                {
+                    "id": "quickControl",
+                    "title": "Quick Control",
+                    "icon": "media/icon.svg"
+                }
+            ]
+        },
+        "views": {
+            "quickControl": [
+                {
+                    "id": "quickControl.panel",
+                    "name": "Settings",
+                    "type": "webview"
+                }
+            ]
+        }
+    },
+    "scripts": {
+         "package": "node -e \"require('node:fs').mkdirSync('dist', { recursive: true })\" && npx --yes @vscode/vsce package --no-dependencies --out dist/"
+    }
+}
