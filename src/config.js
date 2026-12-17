@@ -43,10 +43,11 @@ function validateItem(raw, index) {
   }
   if (errors.length) return { id: where, errors, warnings };
 
+  // 区切り線（decoration）は、label を省けば線だけ、category を省けば置いた場所に出す
   const item = kind.normalize({
     ...raw,
-    label: typeof raw.label === 'string' && raw.label.trim() ? raw.label : raw.id,
-    category: typeof raw.category === 'string' && raw.category.trim() ? raw.category : DEFAULT_CATEGORY,
+    label: typeof raw.label === 'string' && raw.label.trim() ? raw.label : kind.decoration ? '' : raw.id,
+    category: typeof raw.category === 'string' && raw.category.trim() ? raw.category : kind.decoration ? '' : DEFAULT_CATEGORY,
     enabled: raw.enabled !== false
   });
   return { id: where, item, errors, warnings };

@@ -39,7 +39,7 @@ Quick Control は VS Code のサイドバーに「よく切り替える設定」
 | キー | 必須 | 意味 |
 | --- | --- | --- |
 | `id` | ○ | 項目の名前（重ならない英数字） |
-| `type` | ○ | `toggle` / `select` / `number` / `text` / `command` |
+| `type` | ○ | `toggle` / `select` / `number` / `text` / `command` / `splitter` |
 | `label` | | サイドバーに出す名前。省くと `id` |
 | `category` | | 見出し。同じ見出しの項目がまとまる。省くと「一般」 |
 | `description` | | 項目の下に出す短い説明 |
@@ -93,6 +93,20 @@ true/false 以外の設定は値を書きます。
 ```jsonc
 { "id": "zen", "type": "command", "label": "Zen モード", "command": "workbench.action.toggleZenMode" }
 { "id": "close-all", "type": "command", "label": "全部閉じる", "command": "workbench.action.closeAllEditors", "confirm": "開いているエディタを全部閉じますか？" }
+```
+
+### splitter（区切り線）
+
+項目のあいだに線を引くだけの項目です。設定は変えません。置きたい場所（`items` の中の順番）に書きます。
+
+- `label` を書くと、線の左に小さな見出しが出ます。省くと線だけです。
+- `category` を省くと、直前の項目と同じ見出しの中に出ます（`label` と `category` は補われません）。
+- `id` は他の項目と同じく必須で、リストにも入れられます。リストでは、入れた位置に線が出ます。
+- 件数（「すべての項目（8）」など）には数えません。
+
+```jsonc
+{ "id": "sep", "type": "splitter" }
+{ "id": "sep-text", "type": "splitter", "label": "文字" }
 ```
 
 ## リスト（プリセット）

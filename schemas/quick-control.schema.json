@@ -37,7 +37,8 @@
               "select",
               "number",
               "text",
-              "command"
+              "command",
+              "splitter"
             ],
             "description": "項目の種類"
           }
@@ -101,6 +102,18 @@
             },
             "then": {
               "$ref": "#/definitions/command"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "splitter"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/splitter"
             }
           }
         ]
@@ -435,6 +448,46 @@
         "confirm": {
           "type": "string",
           "description": "書くと、実行前にこの文で確認します。"
+        }
+      }
+    },
+    "splitter": {
+      "type": "object",
+      "description": "項目のあいだに引く区切り線。設定は書き換えません。label を書くと線の中に小さな見出しを出します。",
+      "required": [
+        "id",
+        "type"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^//": {}
+      },
+      "properties": {
+        "type": {
+          "const": "splitter",
+          "description": "項目のあいだに引く区切り線。設定は書き換えません。label を書くと線の中に小さな見出しを出します。"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+$",
+          "description": "この項目の名前。ファイルの中で重ならない英数字（例: \"font-size\"）。ワークスペース用コンフィグで同じ id を書くと上書きします。"
+        },
+        "label": {
+          "type": "string",
+          "description": "線の中に出す小さな見出し。省くと線だけ。"
+        },
+        "category": {
+          "type": "string",
+          "description": "どの見出しの中に出すか。省くと、直前の項目と同じ見出しの中（置いた場所）に出ます。"
+        },
+        "description": {
+          "type": "string",
+          "description": "マウスを乗せたときに出す説明。"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "false にすると消さずに隠せます。"
         }
       }
     }

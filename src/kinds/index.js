@@ -9,9 +9,13 @@ const kinds = [
   require('./select'),
   require('./number'),
   require('./text'),
-  require('./command')
+  require('./command'),
+  require('./splitter')
 ];
 
 const byType = new Map(kinds.map(k => [k.type, k]));
 
-module.exports = { kinds, byType, types: kinds.map(k => k.type) };
+/** 件数に数える項目か（区切り線のような見た目だけの項目は数えない） */
+const counts = item => !(byType.get(item.type) || {}).decoration;
+
+module.exports = { kinds, byType, types: kinds.map(k => k.type), counts };

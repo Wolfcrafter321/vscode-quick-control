@@ -206,3 +206,22 @@ test('コンフィグを初期状態に戻すと、前のファイルはバッ�
     Module._load = original;
   }
 });
+
+test('区切り線は件数に数えず、値の書き込みや実行もしない', async () => {
+  const { panel, last, fake } = await setup(`{
+    "items": [
+      { "id": "hints", "type": "toggle", "setting": "editor.inlayHints.enabled", "on": "on", "off": "off" },
+      { "id": "sep", "type": "splitter", "label": "操作" },
+      { "id": "fmt", "type": "command", "command": "editor.action.formatDocument" }
+    ],
+    "lists": [ { "id": "two", "items": ["sep", "fmt"] } ]
+  }`);
+  const state = last('state');
+  assert.deepEqual(state.items.map(i => i.id), ['hints', 'sep', 'fmt']);
+  assert.equal(state.totalItems, 2);
+  assert.equal(state.lists[0].count, 1);
+  await panel.onMessage({ type: 'set', id: 'sep', value: true, target: 'global', language: '' });
+  await panel.onMessage({ type: 'run', id: 'sep' });
+  assert.equal(fake.calls.update.length, 0);
+  assert.equal(fake.calls.commands.length, 0);
+});

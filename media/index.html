@@ -8,23 +8,19 @@
 <title>Quick Control</title>
 </head>
 <body>
-<div class="list-bar">
+<header class="top">
   <select id="list" aria-label="表示するリスト" title="表示する項目のリスト（プリセット）を切り替える"></select>
-</div>
-<nav class="toolbar">
-  <button type="button" data-command="quickControl.openConfig" title="ユーザー用コンフィグを開く（無ければ作ります）">コンフィグを開く</button>
-  <button type="button" data-command="quickControl.copyAiGuide" title="AI に渡す説明をクリップボードにコピー">AI用の説明をコピー</button>
-  <button type="button" data-command="quickControl.reload" title="コンフィグを読み直す">再読み込み</button>
-</nav>
+  <div class="scope">
+    <div class="tabs" role="tablist" aria-label="保存先">
+      <button type="button" role="tab" data-target="global" data-focus="tab:global">ユーザー</button>
+      <button type="button" role="tab" data-target="workspace" data-focus="tab:workspace">ワークスペース</button>
+    </div>
+    <select id="language" aria-label="言語" title="選ぶと、その言語だけの設定として保存します"><option value="">全言語</option></select>
+  </div>
+</header>
+<p id="error" role="alert" hidden></p>
 <div id="notices"></div>
-<div class="scope">
-  <label for="target">保存先</label>
-  <select id="target"><option value="global">ユーザー</option><option value="workspace">ワークスペース</option></select>
-  <label for="language">言語</label>
-  <select id="language"><option value="">全言語</option></select>
-</div>
 <main id="items"></main>
-<p id="error" role="alert"></p>
 <script src="{{js}}"></script>
 </body>
 </html>

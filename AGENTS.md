@@ -5,7 +5,7 @@
 ユーザーの「〇〇を入れたい／消したい」は、ほとんどの場合 **コンフィグの編集で済みます**。
 拡張は vsix で配るので、機能を足すたびに作り直すのは避けたい、というのがこの拡張の方針です。
 
-- 既存の種類（toggle / select / number / text / command）で表せるなら、ユーザーのコンフィグ
+- 既存の種類（toggle / select / number / text / command / splitter）で表せるなら、ユーザーのコンフィグ
   （`~/.vscode-quick-control/quick-control.jsonc`）にブロックを1つ足すだけにする。書き方は `docs/AI_GUIDE.md`。
 - 既存の種類で表せないときだけ、ここに書く手順でコードを変える。
 

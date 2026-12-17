@@ -4,7 +4,7 @@
 //
 // ルール（人にもAIにも）:
 //   - 1つの機能 = "items" の中の { ... } 1ブロック。足すときはブロックを1つ足し、消すときはブロックごと消す。
-//   - "id" は他と重ならない英数字の名前。"type" は toggle / select / number / text / command のどれか。
+//   - "id" は他と重ならない英数字の名前。"type" は toggle / select / number / text / command / splitter（区切り線）のどれか。
 //   - 一時的に隠すだけなら "enabled": false を書く。
 //   - "lists" はプリセット（表示する項目の組み合わせ）。1リスト = 1ブロックで、項目の id を表示したい順に並べる。
 //     サイドバー一番上のドロップダウンで切り替えられる（「すべての項目」はいつも選べる）。いらなければ "lists" ごと消してよい。
@@ -41,6 +41,12 @@
         { "value": "wordWrapColumn", "label": "指定の桁で" },
         { "value": "bounded", "label": "画面の幅か指定の桁の短い方" }
       ]
+    },
+    {
+      // 区切り線。"label" を省くと線だけになる
+      "id": "sep-text",
+      "type": "splitter",
+      "label": "文字"
     },
     {
       "id": "font-size",
@@ -95,7 +101,7 @@
       "id": "basic",
       "label": "いろいろセット",
       "description": "最初から入っている項目ひととおり",
-      "items": ["inlay-hints", "minimap", "word-wrap", "font-size", "font-family", "auto-save", "format-document", "zen-mode"]
+      "items": ["inlay-hints", "minimap", "word-wrap", "sep-text", "font-size", "font-family", "auto-save", "format-document", "zen-mode"]
     },
     {
       "id": "coding",

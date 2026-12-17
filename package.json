@@ -2,7 +2,7 @@
   "name": "quick-control",
   "displayName": "Quick Control",
   "description": "サイドバーから好きな設定をすぐ切り替える近道パネル。項目は外部コンフィグで1つずつ足し引きできます。",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "uruifi-local",
   "repository": {
     "type": "git",

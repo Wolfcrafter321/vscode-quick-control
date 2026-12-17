@@ -1,15 +1,23 @@
 // サイドバーの画面。拡張本体（src/panel.js）から届く state を描き、操作を送り返す。
 // 項目の種類ごとの描き方は下の renderers にまとまっている。種類を足すときはここにも足す。
+// 見た目: 1項目 = 1行（左に名前、右に操作）。見出しは折りたためる。保存先はタブで切り替える。
 (function () {
   'use strict';
   const vscode = acquireVsCodeApi();
   const $ = sel => document.querySelector(sel);
-  const list = $('#list'), target = $('#target'), language = $('#language'), items = $('#items'), notices = $('#notices'), error = $('#error');
+  const list = $('#list'), language = $('#language'), items = $('#items'), notices = $('#notices'), error = $('#error');
+  const tabs = [...document.querySelectorAll('[role=tab]')];
   let state;
   let pendingFocus = null; // 操作した部品。返事の state を描いたあとにフォーカスを戻す
 
+  // 折りたたんだ見出しは Webview の状態に覚えておく（パネルを閉じても残る）
+  const saved = vscode.getState() || {};
+  const collapsed = new Set(Array.isArray(saved.collapsed) ? saved.collapsed : []);
+  const saveCollapsed = () => vscode.setState({ ...(vscode.getState() || {}), collapsed: [...collapsed] });
+
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const show = v => (v === null || v === undefined ? '（なし）' : typeof v === 'string' ? v : JSON.stringify(v));
+  const isNum = v => typeof v === 'number' && Number.isFinite(v);
 
   function el(tag, props, ...children) {
     const e = document.createElement(tag);
@@ -19,14 +27,43 @@
       else if (k === 'text') e.textContent = v;
       else if (k.startsWith('on') && typeof v === 'function') e[k] = v;
       else if (k === 'disabled') e.disabled = true;
+      else if (k === 'hidden') e.hidden = true;
       else e.setAttribute(k, v === true ? '' : String(v));
     }
     e.append(...children.filter(c => c !== null && c !== undefined && c !== false));
     return e;
   }
 
+  // アイコン（16x16 の線画）。CSP のため外部ファイルやフォントは使わない
+  const ICONS = {
+    chevron: { d: ['M4 6l4 4 4-4'] },
+    reset: { d: ['M3 8a5 5 0 1 0 1.5-3.6', 'M3 2v3h3'] },
+    warning: { d: ['M8 2l6.5 11.5h-13z', 'M8 6.5v3', 'M8 11.5v.2'] },
+    play: { d: ['M4.5 2.5l9 5.5-9 5.5z'], filled: true },
+    minus: { d: ['M3.5 8h9'] },
+    plus: { d: ['M3.5 8h9', 'M8 3.5v9'] }
+  };
+  function icon(name) {
+    const def = ICONS[name];
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', def.filled ? 'icon filled' : 'icon');
+    for (const d of def.d) {
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', d);
+      svg.append(path);
+    }
+    return svg;
+  }
+
+  function showError(text) {
+    error.textContent = text || '';
+    error.hidden = !text;
+  }
+
   function send(message) {
-    error.textContent = '';
+    showError('');
     const active = document.activeElement;
     pendingFocus = active && active.getAttribute ? active.getAttribute('data-focus') || active.id || null : null;
     document.querySelectorAll('button, select, input').forEach(e => { e.disabled = true; });
@@ -36,88 +73,125 @@
   const setValue = (item, value) => send({ type: 'set', id: item.id, value, target: state.target, language: state.language });
   const resetValue = item => send({ type: 'set', id: item.id, reset: true, target: state.target, language: state.language });
 
-  function resetButton(item) {
-    return el('button', {
-      type: 'button', text: '未設定に戻す', title: 'この保存先の値を消して、上位の設定を使います',
-      disabled: !item.ownSet, 'data-focus': item.id + ':reset', onclick: () => resetValue(item)
-    });
-  }
-
-  // 種類ごとの描き方。戻り値は { action: 見出し右側の部品, body: 本体 }
+  // 種類ごとの描き方。戻り値は { control: 右側の部品, labelFor: 名前を control のラベルにするか, wide: 右側を広く取るか }
+  // または { line: 行の代わりに置く要素 }（区切り線など）。名前と結びつける部品には引数の id を付ける
   const renderers = {
-    toggle(item) {
+    toggle(item, id) {
       const on = same(item.effective, item.on), off = same(item.effective, item.off);
-      const button = el('button', {
-        type: 'button', class: 'toggle', role: 'switch', 'aria-checked': on ? 'true' : off ? 'false' : 'mixed', 'aria-label': item.label,
-        title: on || off ? undefined : `今の値 ${show(item.effective)} は on/off のどちらでもありません。押すと on にします。`,
-        text: on ? 'ON' : off ? 'OFF' : '—', 'data-focus': item.id + ':toggle',
+      const control = el('button', {
+        id, type: 'button', class: 'switch', role: 'switch', 'aria-checked': on ? 'true' : off ? 'false' : 'mixed',
+        title: on ? 'オン' : off ? 'オフ' : `今の値 ${show(item.effective)} は on/off のどちらでもありません。押すと on にします。`,
+        'data-focus': item.id + ':toggle',
         onclick: () => setValue(item, on ? item.off : item.on)
-      });
-      const own = el('p', { class: 'muted', text: 'この保存先の値: ' + (item.ownSet ? show(item.own) : '未設定') });
-      return { action: button, body: el('div', { class: 'row' }, own, resetButton(item)) };
+      }, el('span', { class: 'knob' }));
+      return { control, labelFor: true };
     },
 
-    select(item) {
-      const select = el('select', { 'aria-label': item.label + ' の値', 'data-focus': item.id + ':select' });
-      select.append(el('option', { value: '', text: '（未設定）' }));
-      item.options.forEach((o, i) => select.append(el('option', { value: String(i), text: o.label })));
+    select(item, id) {
+      const control = el('select', { id, 'data-focus': item.id + ':select' });
+      const current = item.options.find(o => same(o.value, item.effective));
+      const now = current ? current.label : item.effective === null || item.effective === undefined ? '' : show(item.effective);
+      control.append(el('option', { value: '', text: now ? `未設定（${now}）` : '未設定' }));
+      item.options.forEach((o, i) => control.append(el('option', { value: String(i), text: o.label })));
       if (item.ownSet) {
         const i = item.options.findIndex(o => same(o.value, item.own));
-        if (i >= 0) select.value = String(i);
-        else { select.append(el('option', { value: 'other', text: 'その他: ' + show(item.own), disabled: true })); select.value = 'other'; }
-      } else select.value = '';
-      select.onchange = () => (select.value === '' ? resetValue(item) : setValue(item, item.options[Number(select.value)].value));
-      return { body: el('div', { class: 'row' }, select) };
+        if (i >= 0) control.value = String(i);
+        else { control.append(el('option', { value: 'other', text: 'その他: ' + show(item.own), disabled: true })); control.value = 'other'; }
+      } else control.value = '';
+      control.onchange = () => (control.value === '' ? resetValue(item) : setValue(item, item.options[Number(control.value)].value));
+      return { control, labelFor: true };
     },
 
-    number(item) {
+    number(item, id) {
       const input = el('input', {
-        type: 'number', 'aria-label': item.label + ' の値', 'data-focus': item.id + ':input',
+        id, type: 'number', 'data-focus': item.id + ':input',
         min: item.min, max: item.max, step: item.step !== undefined ? item.step : 'any',
-        placeholder: typeof item.effective === 'number' ? item.effective : ''
+        placeholder: isNum(item.effective) ? item.effective : ''
       });
-      input.defaultValue = item.ownSet && typeof item.own === 'number' ? String(item.own) : '';
+      input.defaultValue = item.ownSet && isNum(item.own) ? String(item.own) : '';
       input.onchange = () => {
         if (input.value.trim() === '') return resetValue(item);
         const n = Number(input.value);
-        if (!Number.isFinite(n)) { error.textContent = '数値を入れてください。'; return; }
+        if (!Number.isFinite(n)) { showError('数値を入れてください。'); return; }
         setValue(item, n);
       };
-      return { body: el('div', { class: 'row' }, input, resetButton(item)) };
+      // − と + は step（省略時 1）ずつ動かす。範囲の外には出さない
+      const step = isNum(item.step) ? item.step : 1;
+      const base = item.ownSet && isNum(item.own) ? item.own : isNum(item.effective) ? item.effective : 0;
+      const clamp = n => Math.min(isNum(item.max) ? item.max : Infinity, Math.max(isNum(item.min) ? item.min : -Infinity, n));
+      const nudge = dir => setValue(item, clamp(Number((base + dir * step).toFixed(10))));
+      const minus = el('button', {
+        type: 'button', class: 'step', 'aria-label': item.label + ' を減らす', 'data-focus': item.id + ':minus',
+        disabled: isNum(item.min) && base <= item.min, onclick: () => nudge(-1)
+      }, icon('minus'));
+      const plus = el('button', {
+        type: 'button', class: 'step', 'aria-label': item.label + ' を増やす', 'data-focus': item.id + ':plus',
+        disabled: isNum(item.max) && base >= item.max, onclick: () => nudge(1)
+      }, icon('plus'));
+      return { control: el('div', { class: 'stepper' }, minus, input, plus), labelFor: true };
     },
 
-    text(item) {
+    text(item, id) {
       const input = el('input', {
-        type: 'text', 'aria-label': item.label + ' の値', 'data-focus': item.id + ':input',
+        id, type: 'text', 'data-focus': item.id + ':input',
         placeholder: item.placeholder || (typeof item.effective === 'string' ? item.effective : '')
       });
       input.defaultValue = item.ownSet && typeof item.own === 'string' ? item.own : '';
       // 空にして確定すると「未設定に戻す」と同じ
       input.onchange = () => (input.value === '' ? resetValue(item) : setValue(item, input.value));
-      return { body: el('div', { class: 'row' }, input, resetButton(item)) };
+      return { control: input, labelFor: true, wide: true };
     },
 
-    command(item) {
-      const button = el('button', { type: 'button', class: 'primary', text: '実行', 'data-focus': item.id + ':run', onclick: () => send({ type: 'run', id: item.id }) });
-      return { action: button };
+    command(item, id) {
+      const control = el('button', {
+        id, type: 'button', class: 'run', 'aria-label': item.label + ' を実行', 'data-focus': item.id + ':run',
+        onclick: () => send({ type: 'run', id: item.id })
+      }, icon('play'), el('span', { text: '実行' }));
+      return { control, labelFor: false };
+    },
+
+    // 区切り線。行ではなく線（と小さな見出し）だけを描く
+    splitter(item) {
+      return {
+        line: el('div', { class: 'splitter', role: 'separator', 'aria-label': item.label || undefined, title: item.description || undefined },
+          item.label ? el('span', { text: item.label }) : null)
+      };
     }
   };
 
-  function renderItem(item) {
+  function note(text) {
+    return el('div', { class: 'note' }, icon('warning'), el('span', { text }));
+  }
+
+  function renderItem(item, index) {
     const renderer = renderers[item.type];
-    if (!renderer) return el('article', {}, el('p', { class: 'note', text: `"${item.label}": この画面は種類 "${item.type}" の表示に対応していません。` }));
-    const { action, body } = renderer(item);
-    const article = el('article', { 'data-id': item.id },
-      el('div', { class: 'heading' }, el('strong', { text: item.label }), action),
-      item.description ? el('p', { class: 'muted', text: item.description }) : null,
-      body);
+    if (!renderer) return el('div', { class: 'item' }, note(`"${item.label}": この画面は種類 "${item.type}" の表示に対応していません。`));
+    const id = 'qc-item-' + index;
+    const r = renderer(item, id);
+    if (r.line) return r.line;
+
+    const text = el('div', { class: 'text' },
+      el(r.labelFor ? 'label' : 'div', { class: 'label', for: r.labelFor ? id : undefined, text: item.label }),
+      item.description ? el('div', { class: 'desc', text: item.description }) : null);
+    const actions = el('div', { class: 'actions' });
     if (item.setting) {
-      article.append(el('p', { class: 'key', text: item.setting + '　実効値: ' + show(item.effective) }));
-      if (item.winner) article.append(el('p', { class: 'note', text: `今は「${item.winner}」の値が優先されています。この保存先で変えても実効値は変わりません。` }));
-      if (item.unknownSetting) article.append(el('p', { class: 'note', text: 'この設定が VS Code に見つかりません。設定名の書き間違いか、対応する拡張が入っていない可能性があります。' }));
+      if (item.winner) text.append(note(`「${item.winner}」の値が優先されています（ここで変えても効きません）`));
+      if (item.unknownSetting) text.append(note('この設定が見つかりません。設定名の書き間違いか、対応する拡張が入っていない可能性があります。'));
+      // 設定キーと実効値は、マウスを乗せたときとフォーカスがあるときだけ出す
+      text.append(el('div', { class: 'key', text: `${item.setting} = ${show(item.effective)}${item.ownSet ? '（この保存先で設定済み）' : ''}` }));
+      if (item.ownSet) {
+        actions.append(el('button', {
+          type: 'button', class: 'reset', title: '未設定に戻す（この保存先の値を消して、上位の設定を使います）',
+          'aria-label': item.label + ' を未設定に戻す', 'data-focus': item.id + ':reset', onclick: () => resetValue(item)
+        }, icon('reset')));
+      }
     }
-    if (item.source && item.source.startsWith('workspace:')) article.append(el('p', { class: 'muted', text: 'ワークスペース用コンフィグの項目' }));
-    return article;
+    if (item.source && item.source.startsWith('workspace:')) text.append(el('div', { class: 'source', text: 'ワークスペース用コンフィグの項目' }));
+    actions.append(r.control);
+    const classes = ['item'];
+    if (item.ownSet) classes.push('own');
+    if (r.wide) classes.push('wide');
+    return el('div', { class: classes.join(' '), 'data-id': item.id }, text, actions);
   }
 
   function commandButton(command, text) {
@@ -152,14 +226,51 @@
       boxes.push(el('div', { class: 'notice warning', text: `選んでいたリスト「${m.missingList}」が見つからないので、すべての項目を表示しています。` }));
     }
     const chosen = m.lists.find(l => l.id === m.list);
+    const shown = m.items.filter(i => i.type !== 'splitter').length;
     if (chosen && chosen.count === 0) {
       // 「何もなし」のように、わざと空にしたリスト。何も出さない
-    } else if (!m.usingExample && m.items.length === 0 && !errors.length) {
+    } else if (!m.usingExample && shown === 0 && !errors.length) {
       boxes.push(el('div', { class: 'notice', text: m.list && m.totalItems
         ? 'このリストには表示できる項目がありません。コンフィグの "lists" で項目の id を足してください。'
-        : '項目がありません。「コンフィグを開く」から items に項目を足してください。' }));
+        : '項目がありません。右上の「コンフィグを開く」から items に項目を足してください。' }));
     }
     notices.replaceChildren(...boxes);
+  }
+
+  // 見出しごとのまとまり。見出しのボタンで本体を折りたたむ（描き直さずにその場で切り替える）
+  function makeGroup(name) {
+    const body = el('div', { class: 'group-body', hidden: !!name && collapsed.has(name) });
+    if (!name) return { section: el('section', {}, body), body };
+    const header = el('button', {
+      type: 'button', class: 'sec', 'aria-expanded': collapsed.has(name) ? 'false' : 'true', 'data-focus': 'sec:' + name,
+      onclick: () => {
+        const open = header.getAttribute('aria-expanded') !== 'true';
+        header.setAttribute('aria-expanded', String(open));
+        body.hidden = !open;
+        if (open) collapsed.delete(name); else collapsed.add(name);
+        saveCollapsed();
+      }
+    }, icon('chevron'), el('span', { text: name }));
+    return { section: el('section', {}, header, body), body };
+  }
+
+  function renderItems(m) {
+    const groups = new Map();
+    const order = [];
+    let current = null;
+    m.items.forEach((item, index) => {
+      if (item.category) {
+        // 同じ見出しの項目は、離れて書かれていても1つのまとまりに入れる
+        if (!groups.has(item.category)) { groups.set(item.category, makeGroup(item.category)); order.push(groups.get(item.category)); }
+        current = groups.get(item.category);
+      } else if (!current) {
+        // 見出しを書かない区切り線が先頭に来たとき
+        current = makeGroup('');
+        order.push(current);
+      }
+      current.body.append(renderItem(item, index));
+    });
+    items.replaceChildren(...order.map(g => g.section));
   }
 
   function render(m) {
@@ -176,20 +287,19 @@
       ...m.lists.map(l => el('option', { value: l.id, title: l.description, text: `${l.label}（${l.count}）` })),
       m.lists.length ? null : el('option', { value: '__hint', text: '（リストはコンフィグの "lists" で作れます）', disabled: true }));
     list.value = m.list;
-    list.disabled = target.disabled = language.disabled = false;
-    target.value = m.target;
-    target.options[1].disabled = !m.hasWorkspace;
+    list.disabled = language.disabled = false;
+    for (const tab of tabs) {
+      const target = tab.getAttribute('data-target');
+      const unavailable = target === 'workspace' && !m.hasWorkspace;
+      tab.setAttribute('aria-selected', String(target === m.target));
+      tab.disabled = unavailable;
+      tab.title = unavailable ? 'フォルダ（ワークスペース）を開くと選べます' : target === 'workspace' ? 'このワークスペースの設定に保存します' : 'ユーザー設定（すべてのウィンドウ）に保存します';
+    }
     language.replaceChildren(el('option', { value: '', text: '全言語' }), ...m.languages.map(l => el('option', { value: l, text: l })));
     language.value = m.language;
-    document.querySelectorAll('.toolbar button').forEach(b => { b.disabled = false; });
 
     renderNotices(m);
-    const groups = new Map();
-    for (const item of m.items) {
-      if (!groups.has(item.category)) groups.set(item.category, el('section', {}, el('h3', { text: item.category })));
-      groups.get(item.category).append(renderItem(item));
-    }
-    items.replaceChildren(...groups.values());
+    renderItems(m);
 
     if (focusKey) {
       const again = document.getElementById(focusKey) || document.querySelector(`[data-focus="${CSS.escape(focusKey)}"]`);
@@ -200,15 +310,18 @@
     }
   }
 
-  target.onchange = language.onchange = () => send({ type: 'scope', target: target.value, language: language.value });
+  for (const tab of tabs) {
+    tab.onclick = () => {
+      if (tab.getAttribute('aria-selected') === 'true') return;
+      send({ type: 'scope', target: tab.getAttribute('data-target'), language: language.value });
+    };
+  }
+  language.onchange = () => send({ type: 'scope', target: state.target, language: language.value });
   list.onchange = () => send({ type: 'list', id: list.value });
-  document.querySelectorAll('[data-command]').forEach(b => {
-    b.onclick = () => vscode.postMessage({ type: 'command', command: b.getAttribute('data-command') });
-  });
 
   window.addEventListener('message', ({ data: m }) => {
     if (!m || typeof m !== 'object') return;
-    if (m.type === 'error') { error.textContent = m.message; return; }
+    if (m.type === 'error') { showError(m.message); return; }
     if (m.type !== 'state') return;
     state = m;
     render(m);

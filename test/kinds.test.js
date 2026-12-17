@@ -55,3 +55,15 @@ test('setting が無い・形が違うとエラー', () => {
   assert.equal(one({ id: 'a', type: 'text' }).items.length, 0);
   assert.equal(one({ id: 'a', type: 'text', setting: 'has space' }).items.length, 0);
 });
+
+test('splitter: 設定は書かず、label と category を省くと空のまま（線だけ・置いた場所）', () => {
+  const s = item({ id: 'sep', type: 'splitter' });
+  assert.equal(s.label, '');
+  assert.equal(s.category, '');
+  assert.equal(byType.get('splitter').writesSetting, false);
+  assert.equal(byType.get('splitter').acceptValue(s, true), false);
+  const labeled = item({ id: 'sep2', type: 'splitter', label: 'ファイル', category: 'エディタ' });
+  assert.equal(labeled.label, 'ファイル');
+  assert.equal(labeled.category, 'エディタ');
+  assert.equal(one({ id: 'sep3', type: 'splitter', setting: 'x.y' }).problems.filter(p => p.level === 'warning').length, 1);
+});

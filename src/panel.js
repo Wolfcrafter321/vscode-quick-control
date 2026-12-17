@@ -1,7 +1,7 @@
 'use strict';
 // サイドバーの Webview を受け持つ。画面との受け渡しはすべてここを通る。
 const vscode = require('vscode');
-const { byType } = require('./kinds');
+const { byType, counts } = require('./kinds');
 const { LAYERS, winningLayer, ownField } = require('./settingLayers');
 const { loadAll } = require('./configLoader');
 const { applyList } = require('./config');
@@ -83,11 +83,11 @@ class QuickControlPanel {
       usingExample: this.loaded.usingExample,
       files: this.loaded.files,
       problems: this.loaded.problems,
-      lists: lists.map(l => ({ id: l.id, label: l.label, description: l.description, count: l.items.length })),
+      lists: lists.map(l => ({ id: l.id, label: l.label, description: l.description, count: this.countIds(l.items) })),
       // 選んでいたリストが消えたときは全項目に戻る（覚えている値は消さない）
       list: shown.listId,
       missingList: this.listId && !shown.listId ? this.listId : '',
-      totalItems: this.loaded.items.length,
+      totalItems: this.loaded.items.filter(counts).length,
       items
     });
   }
@@ -159,10 +159,15 @@ class QuickControlPanel {
   /** コマンドパレットからリストを選ぶ */
   async pickList() {
     const lists = this.loaded.lists || [];
-    const picks = [{ label: 'すべての項目', description: `${this.loaded.items.length} 項目`, id: '' }, ...lists.map(l => ({ label: l.label, description: `${l.items.length} 項目`, detail: l.description, id: l.id }))]
+    const picks = [{ label: 'すべての項目', description: `${this.loaded.items.filter(counts).length} 項目`, id: '' }, ...lists.map(l => ({ label: l.label, description: `${this.countIds(l.items)} 項目`, detail: l.description, id: l.id }))]
       .map(p => ({ ...p, picked: p.id === this.listId, label: (p.id === this.listId ? '$(check) ' : '') + p.label }));
     const pick = await vscode.window.showQuickPick(picks, { placeHolder: '表示する項目のリストを選ぶ' });
     if (pick) await this.selectList(pick.id);
+  }
+
+  /** リストの中の id のうち、件数に数える項目（区切り線以外）の数 */
+  countIds(ids) {
+    return ids.filter(id => { const item = this.findItem(id); return item && counts(item); }).length;
   }
 
   findItem(id) {
