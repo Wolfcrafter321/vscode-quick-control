@@ -42,5 +42,10 @@ jobs:
             echo "下の quick-control-$version.vsix をダウンロードし、VS Code の拡張機能ビューの「…」→「VSIX からのインストール...」で選びます。"
             echo "または: \`code --install-extension quick-control-$version.vsix\`"
           } >> notes.md
-          gh release create "$GITHUB_REF_NAME" "dist/quick-control-$version.vsix" \
-            --title "Quick Control $version" --notes-file notes.md --verify-tag
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            # GitHub の画面でリリースを先に作ったときは、vsix だけ足す
+            gh release upload "$GITHUB_REF_NAME" "dist/quick-control-$version.vsix" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "dist/quick-control-$version.vsix" \
+              --title "Quick Control $version" --notes-file notes.md --verify-tag
+          fi

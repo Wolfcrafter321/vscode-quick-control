@@ -161,5 +161,6 @@ npm run check    # 初期コンフィグとユーザー用コンフィグの検�
 
 1. `package.json` の `version` を上げ、`CHANGELOG.md` に `## <版>` の見出しで変更点を書いて main に push する。
 2. 同じ版のタグを push する（例: `git tag v0.3.1 && git push origin v0.3.1`）。
+   GitHub の画面で「Draft a new release」から新しいタグ `v0.3.1` を作って公開してもかまいません。
 3. GitHub Actions がテストのあと vsix を作り、リリースのページに置きます。リリースノートは CHANGELOG のその版の部分です。
    タグと `version` が違うときは止まります。
