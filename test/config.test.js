@@ -12,7 +12,7 @@ test('同梱の初期コンフィグに問題がない', () => {
   const r = loadConfigText(text, 'example');
   assert.deepEqual(r.problems, []);
   assert.ok(r.items.length >= 5);
-  assert.deepEqual([...new Set(r.items.map(i => i.type))].sort(), ['command', 'number', 'select', 'splitter', 'text', 'toggle']);
+  assert.deepEqual([...new Set(r.items.map(i => i.type))].sort(), ['command', 'number', 'select', 'spacer', 'splitter', 'text', 'toggle']);
   assert.ok(r.lists.length >= 1);
   assert.deepEqual(mergeConfigs([r]).problems, []);
 });

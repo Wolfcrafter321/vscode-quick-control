@@ -67,3 +67,14 @@ test('splitter: 設定は書かず、label と category を省くと空のまま
   assert.equal(labeled.category, 'エディタ');
   assert.equal(one({ id: 'sep3', type: 'splitter', setting: 'x.y' }).problems.filter(p => p.level === 'warning').length, 1);
 });
+
+test('spacer: 設定は書かず、size は small / medium / large（省くと medium）', () => {
+  const s = item({ id: 'gap', type: 'spacer' });
+  assert.equal(s.size, 'medium');
+  assert.equal(s.label, '');
+  assert.equal(s.category, '');
+  assert.equal(byType.get('spacer').writesSetting, false);
+  assert.equal(byType.get('spacer').acceptValue(s, true), false);
+  assert.equal(item({ id: 'gap2', type: 'spacer', size: 'large' }).size, 'large');
+  assert.ok(one({ id: 'gap3', type: 'spacer', size: 'huge' }).problems.length >= 1);
+});

@@ -5,7 +5,7 @@
   'use strict';
   const vscode = acquireVsCodeApi();
   const $ = sel => document.querySelector(sel);
-  const list = $('#list'), language = $('#language'), items = $('#items'), notices = $('#notices'), error = $('#error');
+  const list = $('#list'), language = $('#language'), items = $('#items'), notices = $('#notices'), error = $('#error'), hint = $('#hint');
   const tabs = [...document.querySelectorAll('[role=tab]')];
   let state;
   let pendingFocus = null; // 操作した部品。返事の state を描いたあとにフォーカスを戻す
@@ -60,6 +60,12 @@
   function showError(text) {
     error.textContent = text || '';
     error.hidden = !text;
+  }
+
+  // 一時的な案内（エラーではない）。次に描き直すと消える
+  function showHint(text) {
+    hint.textContent = text || '';
+    hint.hidden = !text;
   }
 
   function send(message) {
@@ -156,8 +162,17 @@
         line: el('div', { class: 'splitter', role: 'separator', 'aria-label': item.label || undefined, title: item.description || undefined },
           item.label ? el('span', { text: item.label }) : null)
       };
+    },
+
+    // すき間。何も描かず、高さだけを取る
+    spacer(item) {
+      const size = ['small', 'medium', 'large'].includes(item.size) ? item.size : 'medium';
+      return { line: el('div', { class: 'spacer ' + size, 'aria-hidden': 'true', title: item.description || undefined }) };
     }
   };
+
+  // 見た目だけの項目（件数に数えない）
+  const DECORATIONS = new Set(['splitter', 'spacer']);
 
   function note(text) {
     return el('div', { class: 'note' }, icon('warning'), el('span', { text }));
@@ -170,15 +185,17 @@
     const r = renderer(item, id);
     if (r.line) return r.line;
 
+    // 説明・設定キー・今の値は、行の高さが変わらないようにツールチップ（title）に入れる
+    const tip = [];
+    if (item.description) tip.push(item.description);
+    if (item.setting) tip.push(`${item.setting} = ${show(item.effective)}${item.ownSet ? '（この保存先で設定済み）' : ''}`);
+    if (item.type === 'command') tip.push('コマンド: ' + item.command);
     const text = el('div', { class: 'text' },
-      el(r.labelFor ? 'label' : 'div', { class: 'label', for: r.labelFor ? id : undefined, text: item.label }),
-      item.description ? el('div', { class: 'desc', text: item.description }) : null);
+      el(r.labelFor ? 'label' : 'div', { class: 'label', for: r.labelFor ? id : undefined, text: item.label }));
     const actions = el('div', { class: 'actions' });
     if (item.setting) {
       if (item.winner) text.append(note(`「${item.winner}」の値が優先されています（ここで変えても効きません）`));
       if (item.unknownSetting) text.append(note('この設定が見つかりません。設定名の書き間違いか、対応する拡張が入っていない可能性があります。'));
-      // 設定キーと実効値は、マウスを乗せたときとフォーカスがあるときだけ出す
-      text.append(el('div', { class: 'key', text: `${item.setting} = ${show(item.effective)}${item.ownSet ? '（この保存先で設定済み）' : ''}` }));
       if (item.ownSet) {
         actions.append(el('button', {
           type: 'button', class: 'reset', title: '未設定に戻す（この保存先の値を消して、上位の設定を使います）',
@@ -186,12 +203,13 @@
         }, icon('reset')));
       }
     }
-    if (item.source && item.source.startsWith('workspace:')) text.append(el('div', { class: 'source', text: 'ワークスペース用コンフィグの項目' }));
+    if (item.source && item.source.startsWith('workspace:')) tip.push('ワークスペース用コンフィグの項目');
     actions.append(r.control);
     const classes = ['item'];
     if (item.ownSet) classes.push('own');
     if (r.wide) classes.push('wide');
-    return el('div', { class: classes.join(' '), 'data-id': item.id }, text, actions);
+    const tipText = tip.join('\n');
+    return el('div', { class: classes.join(' '), 'data-id': item.id, title: tipText || undefined, 'aria-description': tipText || undefined }, text, actions);
   }
 
   function commandButton(command, text) {
@@ -226,7 +244,7 @@
       boxes.push(el('div', { class: 'notice warning', text: `選んでいたリスト「${m.missingList}」が見つからないので、すべての項目を表示しています。` }));
     }
     const chosen = m.lists.find(l => l.id === m.list);
-    const shown = m.items.filter(i => i.type !== 'splitter').length;
+    const shown = m.items.filter(i => !DECORATIONS.has(i.type)).length;
     if (chosen && chosen.count === 0) {
       // 「何もなし」のように、わざと空にしたリスト。何も出さない
     } else if (!m.usingExample && shown === 0 && !errors.length) {
@@ -264,7 +282,7 @@
         if (!groups.has(item.category)) { groups.set(item.category, makeGroup(item.category)); order.push(groups.get(item.category)); }
         current = groups.get(item.category);
       } else if (!current) {
-        // 見出しを書かない区切り線が先頭に来たとき
+        // 見出しを書かない区切り線・すき間が先頭に来たとき
         current = makeGroup('');
         order.push(current);
       }
@@ -274,6 +292,7 @@
   }
 
   function render(m) {
+    showHint('');
     // 描き直してもフォーカスと入力中の文字が消えないように覚えておく
     const active = document.activeElement;
     let focusKey = active && active !== document.body && active.getAttribute ? active.getAttribute('data-focus') || active.id : null;
@@ -292,8 +311,10 @@
       const target = tab.getAttribute('data-target');
       const unavailable = target === 'workspace' && !m.hasWorkspace;
       tab.setAttribute('aria-selected', String(target === m.target));
-      tab.disabled = unavailable;
-      tab.title = unavailable ? 'フォルダ（ワークスペース）を開くと選べます' : target === 'workspace' ? 'このワークスペースの設定に保存します' : 'ユーザー設定（すべてのウィンドウ）に保存します';
+      // disabled にするとツールチップが出ないことがあるので、aria-disabled にして押されたら理由を出す
+      tab.disabled = false; // send() で一時的に止めたのを戻す
+      tab.setAttribute('aria-disabled', String(unavailable));
+      tab.title = unavailable ? 'フォルダを開いていないので選べません（ファイルだけ開いた状態ではワークスペースの設定がありません）' : target === 'workspace' ? 'このワークスペースの設定に保存します' : 'ユーザー設定（すべてのウィンドウ）に保存します';
     }
     language.replaceChildren(el('option', { value: '', text: '全言語' }), ...m.languages.map(l => el('option', { value: l, text: l })));
     language.value = m.language;
@@ -312,6 +333,10 @@
 
   for (const tab of tabs) {
     tab.onclick = () => {
+      if (tab.getAttribute('aria-disabled') === 'true') {
+        showHint('ワークスペースに保存するには、フォルダを開いてください（ファイルだけ開いた状態では選べません）。');
+        return;
+      }
       if (tab.getAttribute('aria-selected') === 'true') return;
       send({ type: 'scope', target: tab.getAttribute('data-target'), language: language.value });
     };

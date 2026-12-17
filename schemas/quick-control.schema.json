@@ -38,7 +38,8 @@
               "number",
               "text",
               "command",
-              "splitter"
+              "splitter",
+              "spacer"
             ],
             "description": "項目の種類"
           }
@@ -114,6 +115,18 @@
             },
             "then": {
               "$ref": "#/definitions/splitter"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "spacer"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/spacer"
             }
           }
         ]
@@ -479,6 +492,55 @@
         "category": {
           "type": "string",
           "description": "どの見出しの中に出すか。省くと、直前の項目と同じ見出しの中（置いた場所）に出ます。"
+        },
+        "description": {
+          "type": "string",
+          "description": "マウスを乗せたときに出す説明。"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "false にすると消さずに隠せます。"
+        }
+      }
+    },
+    "spacer": {
+      "type": "object",
+      "description": "項目のあいだに空けるすき間。設定は書き換えません。size で大きさを選べます。",
+      "required": [
+        "id",
+        "type"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^//": {}
+      },
+      "properties": {
+        "type": {
+          "const": "spacer",
+          "description": "項目のあいだに空けるすき間。設定は書き換えません。size で大きさを選べます。"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+$",
+          "description": "この項目の名前。ファイルの中で重ならない英数字（例: \"font-size\"）。ワークスペース用コンフィグで同じ id を書くと上書きします。"
+        },
+        "label": {
+          "type": "string",
+          "description": "見分けるための名前（画面には出ません）。"
+        },
+        "category": {
+          "type": "string",
+          "description": "どの見出しの中に出すか。省くと、直前の項目と同じ見出しの中（置いた場所）に出ます。"
+        },
+        "size": {
+          "enum": [
+            "small",
+            "medium",
+            "large"
+          ],
+          "default": "medium",
+          "description": "すき間の大きさ。small / medium / large（省くと medium）。"
         },
         "description": {
           "type": "string",

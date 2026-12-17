@@ -17,10 +17,12 @@ select { color: var(--vscode-dropdown-foreground); background: var(--vscode-drop
 .tabs { display: flex; gap: 14px; }
 .tabs button { padding: 4px 0 5px; margin-bottom: -1px; font-size: 12px; background: none; border: 0; border-bottom: 1px solid transparent; color: var(--vscode-panelTitle-inactiveForeground, var(--vscode-descriptionForeground)); }
 .tabs button[aria-selected=true] { color: var(--vscode-panelTitle-activeForeground, var(--vscode-foreground)); border-bottom-color: var(--vscode-panelTitle-activeBorder, var(--vscode-focusBorder)); }
-.tabs button:hover:not(:disabled) { color: var(--vscode-panelTitle-activeForeground, var(--vscode-foreground)); }
+.tabs button[aria-disabled=true] { opacity: .5; cursor: default; }
+.tabs button:hover:not([aria-disabled=true]) { color: var(--vscode-panelTitle-activeForeground, var(--vscode-foreground)); }
 #language { margin: 0 0 4px auto; height: 22px; max-width: 45%; font-size: 11px; }
 
 /* お知らせとエラー */
+#hint { margin: 6px 12px; font-size: 12px; color: var(--vscode-descriptionForeground); overflow-wrap: anywhere; }
 #error { margin: 6px 12px; font-size: 12px; color: var(--vscode-errorForeground); overflow-wrap: anywhere; }
 #notices:not(:empty) { padding: 2px 12px; }
 .notice { font-size: 12px; padding: 6px 8px; margin: 6px 0; border-left: 3px solid var(--vscode-textLink-foreground); background: var(--vscode-textBlockQuote-background); overflow-wrap: anywhere; }
@@ -42,9 +44,6 @@ body.vscode-high-contrast .item:hover { outline: 1px dashed var(--vscode-contras
 .item.own::before { content: ''; position: absolute; left: 8px; top: 6px; bottom: 6px; width: 2px; border-radius: 1px; background: var(--vscode-settings-modifiedItemIndicator, var(--vscode-focusBorder)); }
 .text { flex: 1; min-width: 0; }
 .label { display: block; overflow-wrap: anywhere; }
-.desc, .key, .source { font-size: 11px; line-height: 1.35; color: var(--vscode-descriptionForeground); overflow-wrap: anywhere; }
-.key { display: none; font-family: var(--vscode-editor-font-family); }
-.item:hover .key, .item:focus-within .key { display: block; }
 .note { display: flex; gap: 4px; align-items: flex-start; font-size: 11px; line-height: 1.35; color: var(--vscode-editorWarning-foreground); overflow-wrap: anywhere; }
 .note .icon { width: 12px; height: 12px; margin-top: 1px; }
 .actions { flex: none; display: flex; align-items: center; gap: 4px; }
@@ -78,6 +77,9 @@ body.vscode-high-contrast .item:hover { outline: 1px dashed var(--vscode-contras
 
 /* 区切り線（splitter） */
 .splitter { display: flex; align-items: center; gap: 8px; min-height: 13px; margin: 6px 12px 6px 18px; font-size: 11px; color: var(--vscode-descriptionForeground); }
+.spacer.small { height: 6px; }
+.spacer.medium { height: 14px; }
+.spacer.large { height: 28px; }
 .splitter::after { content: ''; flex: 1; border-top: 1px solid var(--vscode-widget-border, var(--vscode-panel-border, var(--vscode-descriptionForeground))); }
 
 @media (prefers-reduced-motion: reduce) {

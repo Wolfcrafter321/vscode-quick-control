@@ -39,7 +39,7 @@ Quick Control は VS Code のサイドバーに「よく切り替える設定」
 | キー | 必須 | 意味 |
 | --- | --- | --- |
 | `id` | ○ | 項目の名前（重ならない英数字） |
-| `type` | ○ | `toggle` / `select` / `number` / `text` / `command` / `splitter` |
+| `type` | ○ | `toggle` / `select` / `number` / `text` / `command` / `splitter` / `spacer` |
 | `label` | | サイドバーに出す名前。省くと `id` |
 | `category` | | 見出し。同じ見出しの項目がまとまる。省くと「一般」 |
 | `description` | | 項目の下に出す短い説明 |
@@ -107,6 +107,19 @@ true/false 以外の設定は値を書きます。
 ```jsonc
 { "id": "sep", "type": "splitter" }
 { "id": "sep-text", "type": "splitter", "label": "文字" }
+```
+
+### spacer（すき間）
+
+項目のあいだに空白を空けるだけの項目です。設定は変えません。置き方・`category`・リスト・件数の扱いは splitter と同じです。
+
+| キー | 必須 | 内容 |
+|---|---|---|
+| `size` |  | `small` / `medium` / `large`（省くと `medium`） |
+
+```jsonc
+{ "id": "gap", "type": "spacer" }
+{ "id": "gap-big", "type": "spacer", "size": "large" }
 ```
 
 ## リスト（プリセット）
