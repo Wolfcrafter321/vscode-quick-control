@@ -17,9 +17,17 @@ VS Code のサイドバーに、**よく切り替える設定やよく使うコ�
 
 ## インストール
 
-いまはマーケットプレイスに出していないので、ソースから vsix を作って入れます。
+[リリースのページ](https://github.com/Wolfcrafter321/vscode-quick-control/releases/latest) から vsix をダウンロードして入れます（VS Code 1.85 以降）。
 
-必要なもの: [Node.js](https://nodejs.org/) 20 以降（22 推奨）、VS Code 1.85 以降
+1. リリースのページの「Assets」にある `quick-control-<版>.vsix` をダウンロードする。
+2. VS Code の拡張機能ビュー（`Ctrl+Shift+X`）の右上「…」→「VSIX からのインストール...」で、ダウンロードしたファイルを選ぶ。
+   コマンドで入れるなら `code --install-extension quick-control-<版>.vsix`。
+
+新しい版に上げるときも同じ手順です。コンフィグは拡張の外にあるので、入れ直しても消えません。
+
+### ソースから作る
+
+必要なもの: [Node.js](https://nodejs.org/) 20 以降（22 推奨）
 
 ```sh
 git clone https://github.com/Wolfcrafter321/vscode-quick-control.git
@@ -29,7 +37,6 @@ code --install-extension dist/quick-control-0.3.0.vsix
 ```
 
 `npm run package` は初回に vsix 作成ツール（`@vscode/vsce`）を自動で取得します。
-新しい版に上げるときも同じ手順です。コンフィグは拡張の外にあるので、入れ直しても消えません。
 
 ## 使い方
 
@@ -149,3 +156,10 @@ npm run check    # 初期コンフィグとユーザー用コンフィグの検�
 
 フォルダを VS Code で開いて F5 を押すと、拡張を入れた別ウィンドウが開きます。
 構成と、新しい種類の足し方は [AGENTS.md](AGENTS.md) にあります。変更履歴は [CHANGELOG.md](CHANGELOG.md)。
+
+### リリースの出し方
+
+1. `package.json` の `version` を上げ、`CHANGELOG.md` に `## <版>` の見出しで変更点を書いて main に push する。
+2. 同じ版のタグを push する（例: `git tag v0.3.1 && git push origin v0.3.1`）。
+3. GitHub Actions がテストのあと vsix を作り、リリースのページに置きます。リリースノートは CHANGELOG のその版の部分です。
+   タグと `version` が違うときは止まります。

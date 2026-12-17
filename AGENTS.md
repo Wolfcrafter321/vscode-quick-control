@@ -52,3 +52,7 @@ npm run check   # 初期コンフィグの検査
 ```
 
 `CHANGELOG.md` に変更を書き、利用者に見える変更なら `package.json` の `version` を上げる。
+
+## リリース
+
+`package.json` の version と CHANGELOG を更新して main に push し、`v<version>` のタグを push すると `.github/workflows/release.yml` が vsix を作って GitHub Releases に置く。

@@ -1,0 +1,46 @@
+name: Release
+
+# v0.3.0 のようなタグを push すると、vsix を作って GitHub Releases に置く。
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: タグと package.json の version がそろっているか確かめる
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "タグ $GITHUB_REF_NAME と package.json の version $version が違います。" >&2
+            exit 1
+          fi
+      - run: npm test
+      - run: npm run lint
+      - run: npm run check
+      - run: npm run package
+      - name: リリースを作って vsix を添付する
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          # CHANGELOG.md のこの版の部分をリリースノートにする
+          awk -v v="## $version" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
+          {
+            echo
+            echo "## インストール"
+            echo
+            echo "下の quick-control-$version.vsix をダウンロードし、VS Code の拡張機能ビューの「…」→「VSIX からのインストール...」で選びます。"
+            echo "または: \`code --install-extension quick-control-$version.vsix\`"
+          } >> notes.md
+          gh release create "$GITHUB_REF_NAME" "dist/quick-control-$version.vsix" \
+            --title "Quick Control $version" --notes-file notes.md --verify-tag
