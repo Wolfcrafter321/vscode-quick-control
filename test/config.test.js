@@ -118,3 +118,9 @@ test('リスト: 書き方の間違いを見つける', () => {
   assert.equal(r.problems.filter(p => p.level === 'warning').length, 2);
   assert.deepEqual(r.lists[0].items, ['a']);
 });
+
+test('リスト: 最初から用意した「何もなし」は項目を出さない', () => {
+  const { NONE_LIST } = require('../src/config');
+  const merged = mergeConfigs([validateConfig({ items: [cmd('a')] }, 'user')]);
+  assert.deepEqual(applyList(merged.items, merged.lists, NONE_LIST), { items: [], listId: NONE_LIST });
+});

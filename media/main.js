@@ -151,7 +151,9 @@
     if (m.missingList) {
       boxes.push(el('div', { class: 'notice warning', text: `選んでいたリスト「${m.missingList}」が見つからないので、すべての項目を表示しています。` }));
     }
-    if (!m.usingExample && m.items.length === 0 && !errors.length) {
+    if (m.list === m.noneList) {
+      boxes.push(el('div', { class: 'notice', text: '「何もなし」を選んでいます。上のドロップダウンで切り替えられます。' }));
+    } else if (!m.usingExample && m.items.length === 0 && !errors.length) {
       boxes.push(el('div', { class: 'notice', text: m.list && m.totalItems
         ? 'このリストには表示できる項目がありません。コンフィグの "lists" で項目の id を足してください。'
         : '項目がありません。「コンフィグを開く」から items に項目を足してください。' }));
@@ -167,10 +169,12 @@
     if (!focusKey) focusKey = pendingFocus;
     pendingFocus = null;
 
-    const hasLists = m.lists.length > 0;
-    document.querySelectorAll('.list-part').forEach(e => { e.hidden = !hasLists; });
-    list.replaceChildren(el('option', { value: '', text: `すべての項目（${m.totalItems}）` }),
-      ...m.lists.map(l => el('option', { value: l.id, title: l.description, text: `${l.label}（${l.count}）` })));
+    // リストはいつも一番上に出す。最初の2つ（何もなし / すべて）は最初から用意してある。
+    // 自分のリストがまだ無いときは、作り方の案内を選べない行で見せる
+    list.replaceChildren(el('option', { value: m.noneList, text: '何もなし（0）' }),
+      el('option', { value: '', text: `すべての項目（${m.totalItems}）` }),
+      ...m.lists.map(l => el('option', { value: l.id, title: l.description, text: `${l.label}（${l.count}）` })),
+      m.lists.length ? null : el('option', { value: '__hint', text: '（リストはコンフィグの "lists" で作れます）', disabled: true }));
     list.value = m.list;
     list.disabled = target.disabled = language.disabled = false;
     target.value = m.target;

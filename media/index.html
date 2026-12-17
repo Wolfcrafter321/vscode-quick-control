@@ -8,6 +8,9 @@
 <title>Quick Control</title>
 </head>
 <body>
+<div class="list-bar">
+  <select id="list" aria-label="表示するリスト" title="表示する項目のリスト（プリセット）を切り替える"></select>
+</div>
 <nav class="toolbar">
   <button type="button" data-command="quickControl.openConfig" title="ユーザー用コンフィグを開く（無ければ作ります）">コンフィグを開く</button>
   <button type="button" data-command="quickControl.copyAiGuide" title="AI に渡す説明をクリップボードにコピー">AI用の説明をコピー</button>
@@ -15,8 +18,6 @@
 </nav>
 <div id="notices"></div>
 <div class="scope">
-  <label for="list" class="list-part" hidden>リスト</label>
-  <select id="list" class="list-part" hidden title="表示する項目のリスト（プリセット）"></select>
   <label for="target">保存先</label>
   <select id="target"><option value="global">ユーザー</option><option value="workspace">ワークスペース</option></select>
   <label for="language">言語</label>

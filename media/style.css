@@ -9,6 +9,8 @@ button:disabled, select:disabled, input:disabled { opacity: .5; cursor: default;
 select, input { width: 100%; padding: 4px 5px; font: inherit; color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--vscode-dropdown-border, transparent)); }
 select { color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background); }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 1px; }
+.list-bar { margin: 0 0 8px; }
+.list-bar select { font-weight: 600; padding: 5px 6px; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
 .toolbar button { font-size: 11px; padding: 2px 6px; }
 .scope { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; margin: 8px 0 4px; }

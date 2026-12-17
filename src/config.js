@@ -196,11 +196,15 @@ function mergeConfigs(results) {
  * @param {string} listId
  * @returns {{items: object[], listId: string}}
  */
+/** 最初から用意しているプリセット「何もなし」の id。ユーザーの id には ':' を使えないので重ならない */
+const NONE_LIST = ':none';
+
 function applyList(items, lists, listId) {
+  if (listId === NONE_LIST) return { items: [], listId };
   const list = listId ? lists.find(l => l.id === listId) : undefined;
   if (!list) return { items, listId: '' };
   const byId = new Map(items.map(i => [i.id, i]));
   return { items: list.items.map(id => byId.get(id)).filter(Boolean), listId: list.id };
 }
 
-module.exports = { LIST_FIELDS, validateItem, validateList, validateConfig, loadConfigText, mergeConfigs, applyList, DEFAULT_CATEGORY };
+module.exports = { NONE_LIST, LIST_FIELDS, validateItem, validateList, validateConfig, loadConfigText, mergeConfigs, applyList, DEFAULT_CATEGORY };

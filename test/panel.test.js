@@ -180,3 +180,14 @@ test('リストに無い項目でも、コンフィグにあれば書き込め�
   await panel.onMessage({ type: 'set', id: 'size', value: 12, target: 'global', language: '' });
   assert.equal(fake.calls.update.at(-1).value, 12);
 });
+
+test('パネル: 「何もなし」はコンフィグに無くても選べる', async () => {
+  const { NONE_LIST } = require('../src/config');
+  const { QuickControlPanel } = require('../src/panel');
+  const store = new Map();
+  const panel = new QuickControlPanel({ globalState: { get: (k, d) => store.has(k) ? store.get(k) : d, update: async (k, v) => { store.set(k, v); } } });
+  panel.sync = async () => {};
+  assert.equal(await panel.selectList(NONE_LIST), true);
+  assert.equal(store.get('quickControl.list'), NONE_LIST);
+  assert.equal(await panel.selectList('no-such-list'), false);
+});
