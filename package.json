@@ -58,6 +58,11 @@
         "icon": "$(go-to-file)"
       },
       {
+        "command": "quickControl.resetConfig",
+        "title": "コンフィグを初期状態に戻す",
+        "category": "Quick Control"
+      },
+      {
         "command": "quickControl.openWorkspaceConfig",
         "title": "ワークスペース用コンフィグを開く",
         "category": "Quick Control"
@@ -101,6 +106,11 @@
           "command": "quickControl.openWorkspaceConfig",
           "when": "view == quickControl.panel",
           "group": "1_more@2"
+        },
+        {
+          "command": "quickControl.resetConfig",
+          "when": "view == quickControl.panel",
+          "group": "1_more@3"
         }
       ]
     },

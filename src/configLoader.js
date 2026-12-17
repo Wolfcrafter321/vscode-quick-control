@@ -8,6 +8,9 @@ const { loadConfigText, mergeConfigs } = require('./config');
 const FILE_NAME = 'quick-control.jsonc';
 const DEFAULT_DIR = '.vscode-quick-control';
 
+/** 拡張に同梱した初期コンフィグ */
+const defaultConfigUri = extensionUri => vscode.Uri.joinPath(extensionUri, 'defaults', FILE_NAME);
+
 /** ユーザー用コンフィグの場所（設定 quickControl.configFile で変えられる） */
 function userConfigUri() {
   const configured = String(vscode.workspace.getConfiguration('quickControl').get('configFile') || '').trim();
@@ -67,10 +70,9 @@ async function loadAll(extensionUri) {
 
   let usingExample = false;
   if (!userExists && !workspaceExists) {
-    const exampleUri = vscode.Uri.joinPath(extensionUri, 'examples', FILE_NAME);
-    const text = await readText(exampleUri);
+    const text = await readText(defaultConfigUri(extensionUri));
     if (text !== null) {
-      results.push(loadConfigText(text, 'example'));
+      results.push(loadConfigText(text, 'default'));
       usingExample = true;
     }
   }
@@ -79,15 +81,49 @@ async function loadAll(extensionUri) {
   return { ...merged, files, usingExample, untrusted: !vscode.workspace.isTrusted, userUri };
 }
 
-/** ユーザー用コンフィグを開く。無ければ例をもとに作る。 */
+async function writeDefault(extensionUri, uri) {
+  const text = await vscode.workspace.fs.readFile(defaultConfigUri(extensionUri));
+  await vscode.workspace.fs.createDirectory(vscode.Uri.file(path.dirname(uri.fsPath)));
+  await vscode.workspace.fs.writeFile(uri, text);
+}
+
+/** ユーザー用コンフィグを開く。無ければ初期コンフィグから作る。 */
 async function openUserConfig(extensionUri) {
   const uri = userConfigUri();
-  if ((await readText(uri)) === null) {
-    const example = await vscode.workspace.fs.readFile(vscode.Uri.joinPath(extensionUri, 'examples', FILE_NAME));
-    await vscode.workspace.fs.createDirectory(vscode.Uri.file(path.dirname(uri.fsPath)));
-    await vscode.workspace.fs.writeFile(uri, example);
-  }
+  if ((await readText(uri)) === null) await writeDefault(extensionUri, uri);
   await vscode.window.showTextDocument(uri);
+}
+
+/** バックアップのファイル名。例: quick-control.backup-20261217-072800.jsonc */
+function backupName(fileName = FILE_NAME, date = new Date()) {
+  const p = n => String(n).padStart(2, '0');
+  const stamp = `${date.getFullYear()}${p(date.getMonth() + 1)}${p(date.getDate())}-${p(date.getHours())}${p(date.getMinutes())}${p(date.getSeconds())}`;
+  const ext = path.extname(fileName) || '.jsonc';
+  return `${path.basename(fileName, ext)}.backup-${stamp}${ext}`;
+}
+
+/**
+ * ユーザー用コンフィグを初期状態に戻す。今のファイルは同じフォルダにバックアップとして残す。
+ * @returns {Promise<string|null|undefined>} バックアップの場所（元のファイルが無かったときは null、やめたときは undefined）
+ */
+async function resetUserConfig(extensionUri) {
+  const uri = userConfigUri();
+  const current = await readText(uri);
+  let backup = null;
+  if (current !== null) {
+    const name = backupName(path.basename(uri.fsPath));
+    const ok = await vscode.window.showWarningMessage(
+      '今のコンフィグをバックアップに残して、初期のコンフィグに置き換えますか？',
+      { modal: true, detail: `バックアップ先: ${path.join(path.dirname(uri.fsPath), name)}` },
+      '置き換える');
+    if (ok !== '置き換える') return undefined;
+    const backupUri = vscode.Uri.file(path.join(path.dirname(uri.fsPath), name));
+    await vscode.workspace.fs.copy(uri, backupUri, { overwrite: false });
+    backup = backupUri.fsPath;
+  }
+  await writeDefault(extensionUri, uri);
+  await vscode.window.showTextDocument(uri);
+  return backup;
 }
 
 const WORKSPACE_TEMPLATE = `// このワークスペースだけで使う Quick Control の項目です。
@@ -124,4 +160,4 @@ async function openWorkspaceConfig() {
   await vscode.window.showTextDocument(entry.uri);
 }
 
-module.exports = { FILE_NAME, userConfigUri, workspaceConfigEntries, loadAll, openUserConfig, openWorkspaceConfig, readText };
+module.exports = { FILE_NAME, backupName, resetUserConfig, userConfigUri, workspaceConfigEntries, loadAll, openUserConfig, openWorkspaceConfig, readText };

@@ -1,4 +1,5 @@
-// Quick Control のコンフィグ。サイドバーに並ぶ項目を、ここで足したり消したりします。
+// Quick Control のコンフィグ（初期状態）。サイドバーに並ぶ項目を、ここで足したり消したりします。
+// 初期状態に戻したいときは、コマンド「Quick Control: コンフィグを初期状態に戻す」を使います（今のファイルはバックアップに残ります）。
 // 保存するとサイドバーにすぐ反映されます（拡張の作り直しは不要です）。
 //
 // ルール（人にもAIにも）:
@@ -6,7 +7,7 @@
 //   - "id" は他と重ならない英数字の名前。"type" は toggle / select / number / text / command のどれか。
 //   - 一時的に隠すだけなら "enabled": false を書く。
 //   - "lists" はプリセット（表示する項目の組み合わせ）。1リスト = 1ブロックで、項目の id を表示したい順に並べる。
-//     サイドバーの「リスト」で切り替えられる。いらなければ "lists" ごと消してよい。
+//     サイドバー一番上のドロップダウンで切り替えられる（「すべての項目」はいつも選べる）。いらなければ "lists" ごと消してよい。
 //   - コメント（// や /* */）と末尾のカンマは書いてよい。
 //   - 書き方の詳しい説明: https://github.com/Wolfcrafter321/vscode-quick-control/blob/main/docs/AI_GUIDE.md
 {
@@ -84,6 +85,18 @@
     }
   ],
   "lists": [
+    {
+      "id": "nothing",
+      "label": "何もなし",
+      "description": "何も表示しない",
+      "items": []
+    },
+    {
+      "id": "basic",
+      "label": "いろいろセット",
+      "description": "最初から入っている項目ひととおり",
+      "items": ["inlay-hints", "minimap", "word-wrap", "font-size", "font-family", "auto-save", "format-document", "zen-mode"]
+    },
     {
       "id": "coding",
       "label": "コードを書く",

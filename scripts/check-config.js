@@ -12,7 +12,7 @@ const { loadConfigText, mergeConfigs } = require('../src/config');
 const args = process.argv.slice(2);
 const files = args.length
   ? args
-  : [path.join(__dirname, '..', 'examples', 'quick-control.jsonc'), path.join(os.homedir(), '.vscode-quick-control', 'quick-control.jsonc')].filter(f => fs.existsSync(f));
+  : [path.join(__dirname, '..', 'defaults', 'quick-control.jsonc'), path.join(os.homedir(), '.vscode-quick-control', 'quick-control.jsonc')].filter(f => fs.existsSync(f));
 
 let failed = false;
 for (const file of files) {

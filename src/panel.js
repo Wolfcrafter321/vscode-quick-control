@@ -4,7 +4,7 @@ const vscode = require('vscode');
 const { byType } = require('./kinds');
 const { LAYERS, winningLayer, ownField } = require('./settingLayers');
 const { loadAll } = require('./configLoader');
-const { applyList, NONE_LIST } = require('./config');
+const { applyList } = require('./config');
 
 const LIST_STATE_KEY = 'quickControl.list';
 
@@ -86,7 +86,6 @@ class QuickControlPanel {
       lists: lists.map(l => ({ id: l.id, label: l.label, description: l.description, count: l.items.length })),
       // 選んでいたリストが消えたときは全項目に戻る（覚えている値は消さない）
       list: shown.listId,
-      noneList: NONE_LIST,
       missingList: this.listId && !shown.listId ? this.listId : '',
       totalItems: this.loaded.items.length,
       items
@@ -147,10 +146,10 @@ class QuickControlPanel {
     await this.sync();
   }
 
-  /** 表示するリストを切り替える。'' で全項目、NONE_LIST で何もなし。 */
+  /** 表示するリストを切り替える。'' で全項目。 */
   async selectList(id) {
     if (typeof id !== 'string') return false;
-    if (id && id !== NONE_LIST && !(this.loaded.lists || []).some(l => l.id === id)) return false;
+    if (id && !(this.loaded.lists || []).some(l => l.id === id)) return false;
     this.listId = id;
     if (this.context.globalState) await this.context.globalState.update(LIST_STATE_KEY, id);
     await this.sync();
@@ -160,8 +159,7 @@ class QuickControlPanel {
   /** コマンドパレットからリストを選ぶ */
   async pickList() {
     const lists = this.loaded.lists || [];
-    const picks = [{ label: '何もなし', description: '0 項目', id: NONE_LIST },
-      { label: 'すべての項目', description: `${this.loaded.items.length} 項目`, id: '' }, ...lists.map(l => ({ label: l.label, description: `${l.items.length} 項目`, detail: l.description, id: l.id }))]
+    const picks = [{ label: 'すべての項目', description: `${this.loaded.items.length} 項目`, id: '' }, ...lists.map(l => ({ label: l.label, description: `${l.items.length} 項目`, detail: l.description, id: l.id }))]
       .map(p => ({ ...p, picked: p.id === this.listId, label: (p.id === this.listId ? '$(check) ' : '') + p.label }));
     const pick = await vscode.window.showQuickPick(picks, { placeHolder: '表示する項目のリストを選ぶ' });
     if (pick) await this.selectList(pick.id);

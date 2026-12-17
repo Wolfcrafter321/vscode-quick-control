@@ -21,7 +21,7 @@ src/settingLayers.js  どの階層（ユーザー／ワークスペース／言�
 src/kinds/*.js        項目の種類。1種類 = 1ファイル
 media/                Webview の HTML / CSS / JS（main.js の renderers が種類ごとの描き方）
 schemas/              コンフィグの JSON スキーマ（エディタでの補完と警告）
-examples/             同梱の例。コンフィグが無いときの表示と、新規作成時のひな形
+defaults/             初期コンフィグ。コンフィグが無いときの表示、新規作成と「初期状態に戻す」で使う
 docs/AI_GUIDE.md      コンフィグの書き方（「AI用の説明をコピー」でユーザーのAIに渡る）
 scripts/              check-config.js（コンフィグ検査）、lint.js（文法チェック）
 test/                 node --test のテスト（偽の vscode モジュールでパネルも検査）
@@ -40,7 +40,7 @@ test/                 node --test のテスト（偽の vscode モジュール�
 2. `src/kinds/index.js` の配列に足す。
 3. `media/main.js` の `renderers` に描き方を足す。
 4. `schemas/quick-control.schema.json` の `definitions` と `type` の `enum`、`allOf` に足す（`test/schema.test.js` がずれを検出する）。
-5. `docs/AI_GUIDE.md` と `README.md` に書き方の例を足す。必要なら `examples/quick-control.jsonc` にも。
+5. `docs/AI_GUIDE.md` と `README.md` に書き方の例を足す。必要なら `defaults/quick-control.jsonc` にも。
 6. `test/kinds.test.js` にテストを足す。
 
 ## 変更したら必ず
@@ -48,7 +48,7 @@ test/                 node --test のテスト（偽の vscode モジュール�
 ```sh
 npm test        # すべてのテスト
 npm run lint    # 文法と JSON のチェック
-npm run check   # 例のコンフィグの検査
+npm run check   # 初期コンフィグの検査
 ```
 
 `CHANGELOG.md` に変更を書き、利用者に見える変更なら `package.json` の `version` を上げる。

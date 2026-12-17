@@ -7,8 +7,8 @@ const { loadConfigText, validateConfig, mergeConfigs, applyList } = require('../
 
 const errorsOf = r => r.problems.filter(p => p.level === 'error').map(p => p.message);
 
-test('同梱の例のコンフィグに問題がない', () => {
-  const text = fs.readFileSync(path.join(__dirname, '..', 'examples', 'quick-control.jsonc'), 'utf8');
+test('同梱の初期コンフィグに問題がない', () => {
+  const text = fs.readFileSync(path.join(__dirname, '..', 'defaults', 'quick-control.jsonc'), 'utf8');
   const r = loadConfigText(text, 'example');
   assert.deepEqual(r.problems, []);
   assert.ok(r.items.length >= 5);
@@ -119,8 +119,10 @@ test('リスト: 書き方の間違いを見つける', () => {
   assert.deepEqual(r.lists[0].items, ['a']);
 });
 
-test('リスト: 最初から用意した「何もなし」は項目を出さない', () => {
-  const { NONE_LIST } = require('../src/config');
-  const merged = mergeConfigs([validateConfig({ items: [cmd('a')] }, 'user')]);
-  assert.deepEqual(applyList(merged.items, merged.lists, NONE_LIST), { items: [], listId: NONE_LIST });
+test('初期コンフィグ: 「何もなし」と、全項目を並べた「いろいろセット」が先頭にある', () => {
+  const text = fs.readFileSync(path.join(__dirname, '..', 'defaults', 'quick-control.jsonc'), 'utf8');
+  const merged = mergeConfigs([loadConfigText(text, 'default')]);
+  assert.deepEqual(merged.lists.slice(0, 2).map(l => l.label), ['何もなし', 'いろいろセット']);
+  assert.deepEqual(applyList(merged.items, merged.lists, 'nothing'), { items: [], listId: 'nothing' });
+  assert.deepEqual(merged.lists[1].items, merged.items.map(i => i.id));
 });

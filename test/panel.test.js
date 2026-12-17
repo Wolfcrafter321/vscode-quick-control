@@ -181,13 +181,28 @@ test('リストに無い項目でも、コンフィグにあれば書き込め�
   assert.equal(fake.calls.update.at(-1).value, 12);
 });
 
-test('パネル: 「何もなし」はコンフィグに無くても選べる', async () => {
-  const { NONE_LIST } = require('../src/config');
-  const { QuickControlPanel } = require('../src/panel');
-  const store = new Map();
-  const panel = new QuickControlPanel({ globalState: { get: (k, d) => store.has(k) ? store.get(k) : d, update: async (k, v) => { store.set(k, v); } } });
-  panel.sync = async () => {};
-  assert.equal(await panel.selectList(NONE_LIST), true);
-  assert.equal(store.get('quickControl.list'), NONE_LIST);
-  assert.equal(await panel.selectList('no-such-list'), false);
+test('コンフィグを初期状態に戻すと、前のファイルはバックアップに残る', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qc-reset-'));
+  const file = path.join(dir, 'quick-control.jsonc');
+  fs.writeFileSync(file, '{ "items": [] } // 自分の設定');
+  const { vscode } = makeFakeVscode(file);
+  Object.assign(vscode.workspace.fs, {
+    createDirectory: async uri => fs.mkdirSync(uri.fsPath, { recursive: true }),
+    writeFile: async (uri, data) => fs.writeFileSync(uri.fsPath, data),
+    copy: async (from, to) => fs.copyFileSync(from.fsPath, to.fsPath, fs.constants.COPYFILE_EXCL)
+  });
+  vscode.window.showWarningMessage = async () => '置き換える';
+  vscode.window.showTextDocument = async () => {};
+  loadPanelWith(vscode);
+  const original = Module._load;
+  Module._load = function (request, ...rest) { return request === 'vscode' ? vscode : original.call(this, request, ...rest); };
+  try {
+    const { resetUserConfig, backupName } = require('../src/configLoader');
+    assert.equal(backupName('quick-control.jsonc', new Date(2026, 11, 17, 7, 5, 9)), 'quick-control.backup-20261217-070509.jsonc');
+    const backup = await resetUserConfig({ fsPath: path.join(__dirname, '..') });
+    assert.equal(fs.readFileSync(backup, 'utf8'), '{ "items": [] } // 自分の設定');
+    assert.equal(fs.readFileSync(file, 'utf8'), fs.readFileSync(path.join(__dirname, '..', 'defaults', 'quick-control.jsonc'), 'utf8'));
+  } finally {
+    Module._load = original;
+  }
 });
