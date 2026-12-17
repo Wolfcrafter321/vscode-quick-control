@@ -1,1 +1,27 @@
-<!doctype html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src {{csp}}; script-src {{csp}};"><link rel="stylesheet" href="{{css}}"><title>Quick Control</title></head><body><h2>Quick Control</h2><label for="target">保存先</label><select id="target"><option value="global">ユーザー</option><option value="workspace">ワークスペース</option></select><label for="language">言語</label><select id="language"><option value="">全言語</option></select><p class="muted">実効値は現在のエディタの設定階層を反映します。</p><main id="items"></main><p id="error" role="alert"></p><script src="{{js}}"></script></body></html>
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src {{csp}}; script-src {{csp}};">
+<link rel="stylesheet" href="{{css}}">
+<title>Quick Control</title>
+</head>
+<body>
+<nav class="toolbar">
+  <button type="button" data-command="quickControl.openConfig" title="ユーザー用コンフィグを開く（無ければ作ります）">コンフィグを開く</button>
+  <button type="button" data-command="quickControl.copyAiGuide" title="AI に渡す説明をクリップボードにコピー">AI用の説明をコピー</button>
+  <button type="button" data-command="quickControl.reload" title="コンフィグを読み直す">再読み込み</button>
+</nav>
+<div id="notices"></div>
+<div class="scope">
+  <label for="target">保存先</label>
+  <select id="target"><option value="global">ユーザー</option><option value="workspace">ワークスペース</option></select>
+  <label for="language">言語</label>
+  <select id="language"><option value="">全言語</option></select>
+</div>
+<main id="items"></main>
+<p id="error" role="alert"></p>
+<script src="{{js}}"></script>
+</body>
+</html>

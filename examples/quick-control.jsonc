@@ -1,0 +1,84 @@
+// Quick Control のコンフィグ。サイドバーに並ぶ項目を、ここで足したり消したりします。
+// 保存するとサイドバーにすぐ反映されます（拡張の作り直しは不要です）。
+//
+// ルール（人にもAIにも）:
+//   - 1つの機能 = "items" の中の { ... } 1ブロック。足すときはブロックを1つ足し、消すときはブロックごと消す。
+//   - "id" は他と重ならない英数字の名前。"type" は toggle / select / number / text / command のどれか。
+//   - 一時的に隠すだけなら "enabled": false を書く。
+//   - コメント（// や /* */）と末尾のカンマは書いてよい。
+//   - 書き方の詳しい説明: https://github.com/Wolfcrafter321/vscode-quick-control/blob/main/docs/AI_GUIDE.md
+{
+  "items": [
+    {
+      "id": "inlay-hints",
+      "type": "toggle",
+      "label": "インレイヒント",
+      "category": "エディタ",
+      "description": "型や引数名をコードの中に小さく表示します。",
+      "setting": "editor.inlayHints.enabled",
+      "on": "on",
+      "off": "off"
+    },
+    {
+      "id": "minimap",
+      "type": "toggle",
+      "label": "ミニマップ",
+      "category": "エディタ",
+      "setting": "editor.minimap.enabled"
+    },
+    {
+      "id": "word-wrap",
+      "type": "select",
+      "label": "折り返し",
+      "category": "エディタ",
+      "setting": "editor.wordWrap",
+      "options": [
+        { "value": "off", "label": "しない" },
+        { "value": "on", "label": "画面の幅で" },
+        { "value": "wordWrapColumn", "label": "指定の桁で" },
+        { "value": "bounded", "label": "画面の幅か指定の桁の短い方" }
+      ]
+    },
+    {
+      "id": "font-size",
+      "type": "number",
+      "label": "文字サイズ",
+      "category": "エディタ",
+      "setting": "editor.fontSize",
+      "min": 8,
+      "max": 40,
+      "step": 1
+    },
+    {
+      "id": "font-family",
+      "type": "text",
+      "label": "フォント",
+      "category": "エディタ",
+      "setting": "editor.fontFamily",
+      "placeholder": "Consolas, 'Courier New', monospace"
+    },
+    {
+      "id": "auto-save",
+      "type": "select",
+      "label": "自動保存",
+      "category": "ファイル",
+      "setting": "files.autoSave",
+      "options": ["off", "afterDelay", "onFocusChange", "onWindowChange"]
+    },
+    {
+      "id": "format-document",
+      "type": "command",
+      "label": "ドキュメントを整形",
+      "category": "操作",
+      "command": "editor.action.formatDocument"
+    },
+    {
+      "id": "zen-mode",
+      "type": "command",
+      "label": "Zen モード",
+      "category": "操作",
+      "description": "まわりを隠して編集に集中します。もう一度押すと戻ります。",
+      "command": "workbench.action.toggleZenMode"
+    }
+  ]
+}

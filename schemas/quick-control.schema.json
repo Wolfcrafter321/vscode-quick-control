@@ -1,0 +1,395 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/Wolfcrafter321/vscode-quick-control/schemas/quick-control.schema.json",
+  "title": "Quick Control コンフィグ",
+  "description": "サイドバーに並べる項目の一覧。1つの機能が items の1ブロックです。",
+  "type": "object",
+  "allowComments": true,
+  "allowTrailingCommas": true,
+  "additionalProperties": false,
+  "required": [
+    "items"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "items": {
+      "type": "array",
+      "description": "項目（1機能 = 1ブロック）の並び。上から順に表示します。",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "toggle",
+              "select",
+              "number",
+              "text",
+              "command"
+            ],
+            "description": "項目の種類"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "toggle"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/toggle"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "select"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/select"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "number"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/number"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "text"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/text"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "command"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/command"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "toggle": {
+      "type": "object",
+      "description": "スイッチ。押すたびに設定を on と off の値で切り替えます。",
+      "required": [
+        "id",
+        "type",
+        "setting"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^//": {}
+      },
+      "properties": {
+        "type": {
+          "const": "toggle",
+          "description": "スイッチ。押すたびに設定を on と off の値で切り替えます。"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+$",
+          "description": "この項目の名前。ファイルの中で重ならない英数字（例: \"font-size\"）。ワークスペース用コンフィグで同じ id を書くと上書きします。"
+        },
+        "label": {
+          "type": "string",
+          "description": "サイドバーに出す名前。省くと id を使います。"
+        },
+        "category": {
+          "type": "string",
+          "description": "まとめて表示する見出し。省くと「一般」。"
+        },
+        "description": {
+          "type": "string",
+          "description": "項目の下に出す短い説明。"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "false にすると消さずに隠せます。"
+        },
+        "setting": {
+          "type": "string",
+          "description": "切り替える VS Code の設定キー（例: \"editor.fontSize\"）。設定画面で歯車 → 「設定 ID をコピー」で取れます。"
+        },
+        "on": {
+          "description": "ON のときの値。省くと true。"
+        },
+        "off": {
+          "description": "OFF のときの値。省くと false。"
+        }
+      }
+    },
+    "select": {
+      "type": "object",
+      "description": "決まった選択肢から1つ選ぶドロップダウン。",
+      "required": [
+        "id",
+        "type",
+        "setting",
+        "options"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^//": {}
+      },
+      "properties": {
+        "type": {
+          "const": "select",
+          "description": "決まった選択肢から1つ選ぶドロップダウン。"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+$",
+          "description": "この項目の名前。ファイルの中で重ならない英数字（例: \"font-size\"）。ワークスペース用コンフィグで同じ id を書くと上書きします。"
+        },
+        "label": {
+          "type": "string",
+          "description": "サイドバーに出す名前。省くと id を使います。"
+        },
+        "category": {
+          "type": "string",
+          "description": "まとめて表示する見出し。省くと「一般」。"
+        },
+        "description": {
+          "type": "string",
+          "description": "項目の下に出す短い説明。"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "false にすると消さずに隠せます。"
+        },
+        "setting": {
+          "type": "string",
+          "description": "切り替える VS Code の設定キー（例: \"editor.fontSize\"）。設定画面で歯車 → 「設定 ID をコピー」で取れます。"
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "description": "選択肢。値をそのまま書くか、{ \"value\": 値, \"label\": \"表示名\" } で書きます。",
+          "items": {
+            "anyOf": [
+              {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean",
+                  "null"
+                ]
+              },
+              {
+                "type": "object",
+                "required": [
+                  "value"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "value": {
+                    "description": "設定に書く値"
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "表示名"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "number": {
+      "type": "object",
+      "description": "数値を入れる欄。",
+      "required": [
+        "id",
+        "type",
+        "setting"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^//": {}
+      },
+      "properties": {
+        "type": {
+          "const": "number",
+          "description": "数値を入れる欄。"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+$",
+          "description": "この項目の名前。ファイルの中で重ならない英数字（例: \"font-size\"）。ワークスペース用コンフィグで同じ id を書くと上書きします。"
+        },
+        "label": {
+          "type": "string",
+          "description": "サイドバーに出す名前。省くと id を使います。"
+        },
+        "category": {
+          "type": "string",
+          "description": "まとめて表示する見出し。省くと「一般」。"
+        },
+        "description": {
+          "type": "string",
+          "description": "項目の下に出す短い説明。"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "false にすると消さずに隠せます。"
+        },
+        "setting": {
+          "type": "string",
+          "description": "切り替える VS Code の設定キー（例: \"editor.fontSize\"）。設定画面で歯車 → 「設定 ID をコピー」で取れます。"
+        },
+        "min": {
+          "type": "number",
+          "description": "最小値"
+        },
+        "max": {
+          "type": "number",
+          "description": "最大値"
+        },
+        "step": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "刻み幅"
+        }
+      }
+    },
+    "text": {
+      "type": "object",
+      "description": "文字列を入れる欄。空にして確定すると未設定に戻ります。",
+      "required": [
+        "id",
+        "type",
+        "setting"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^//": {}
+      },
+      "properties": {
+        "type": {
+          "const": "text",
+          "description": "文字列を入れる欄。空にして確定すると未設定に戻ります。"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+$",
+          "description": "この項目の名前。ファイルの中で重ならない英数字（例: \"font-size\"）。ワークスペース用コンフィグで同じ id を書くと上書きします。"
+        },
+        "label": {
+          "type": "string",
+          "description": "サイドバーに出す名前。省くと id を使います。"
+        },
+        "category": {
+          "type": "string",
+          "description": "まとめて表示する見出し。省くと「一般」。"
+        },
+        "description": {
+          "type": "string",
+          "description": "項目の下に出す短い説明。"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "false にすると消さずに隠せます。"
+        },
+        "setting": {
+          "type": "string",
+          "description": "切り替える VS Code の設定キー（例: \"editor.fontSize\"）。設定画面で歯車 → 「設定 ID をコピー」で取れます。"
+        },
+        "placeholder": {
+          "type": "string",
+          "description": "空のときに薄く出す文字"
+        }
+      }
+    },
+    "command": {
+      "type": "object",
+      "description": "VS Code のコマンドを実行するボタン。設定は書き換えません。",
+      "required": [
+        "id",
+        "type",
+        "command"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^//": {}
+      },
+      "properties": {
+        "type": {
+          "const": "command",
+          "description": "VS Code のコマンドを実行するボタン。設定は書き換えません。"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+$",
+          "description": "この項目の名前。ファイルの中で重ならない英数字（例: \"font-size\"）。ワークスペース用コンフィグで同じ id を書くと上書きします。"
+        },
+        "label": {
+          "type": "string",
+          "description": "サイドバーに出す名前。省くと id を使います。"
+        },
+        "category": {
+          "type": "string",
+          "description": "まとめて表示する見出し。省くと「一般」。"
+        },
+        "description": {
+          "type": "string",
+          "description": "項目の下に出す短い説明。"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "false にすると消さずに隠せます。"
+        },
+        "command": {
+          "type": "string",
+          "description": "実行するコマンドID（例: \"editor.action.formatDocument\"）。キーボードショートカット一覧で右クリック →「コマンド ID をコピー」で取れます。"
+        },
+        "args": {
+          "type": "array",
+          "description": "コマンドに渡す引数"
+        },
+        "confirm": {
+          "type": "string",
+          "description": "書くと、実行前にこの文で確認します。"
+        }
+      }
+    }
+  }
+}
