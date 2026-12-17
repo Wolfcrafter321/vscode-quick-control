@@ -5,6 +5,8 @@
 //   - 1つの機能 = "items" の中の { ... } 1ブロック。足すときはブロックを1つ足し、消すときはブロックごと消す。
 //   - "id" は他と重ならない英数字の名前。"type" は toggle / select / number / text / command のどれか。
 //   - 一時的に隠すだけなら "enabled": false を書く。
+//   - "lists" はプリセット（表示する項目の組み合わせ）。1リスト = 1ブロックで、項目の id を表示したい順に並べる。
+//     サイドバーの「リスト」で切り替えられる。いらなければ "lists" ごと消してよい。
 //   - コメント（// や /* */）と末尾のカンマは書いてよい。
 //   - 書き方の詳しい説明: https://github.com/Wolfcrafter321/vscode-quick-control/blob/main/docs/AI_GUIDE.md
 {
@@ -79,6 +81,20 @@
       "category": "操作",
       "description": "まわりを隠して編集に集中します。もう一度押すと戻ります。",
       "command": "workbench.action.toggleZenMode"
+    }
+  ],
+  "lists": [
+    {
+      "id": "coding",
+      "label": "コードを書く",
+      "description": "プログラミング中によく触る項目",
+      "items": ["inlay-hints", "minimap", "format-document", "font-size"]
+    },
+    {
+      "id": "writing",
+      "label": "文章を書く",
+      "description": "Markdown などの文章向け",
+      "items": ["word-wrap", "zen-mode", "font-family", "auto-save"]
     }
   ]
 }

@@ -4,7 +4,7 @@
   'use strict';
   const vscode = acquireVsCodeApi();
   const $ = sel => document.querySelector(sel);
-  const target = $('#target'), language = $('#language'), items = $('#items'), notices = $('#notices'), error = $('#error');
+  const list = $('#list'), target = $('#target'), language = $('#language'), items = $('#items'), notices = $('#notices'), error = $('#error');
   let state;
   let pendingFocus = null; // 操作した部品。返事の state を描いたあとにフォーカスを戻す
 
@@ -132,26 +132,31 @@
   }
 
   function renderNotices(m) {
-    const list = [];
+    const boxes = [];
     if (m.usingExample) {
-      list.push(el('div', { class: 'notice' },
+      boxes.push(el('div', { class: 'notice' },
         el('span', { text: 'まだコンフィグがないので、例を表示しています。コンフィグを作ると、項目を自由に足したり消したりできます。' }),
         el('div', {}, commandButton('quickControl.openConfig', 'コンフィグを作る'))));
     }
     if (m.untrusted) {
-      list.push(el('div', { class: 'notice warning', text: 'このワークスペースは信頼されていないため、ワークスペース用コンフィグは読み込んでいません。' }));
+      boxes.push(el('div', { class: 'notice warning', text: 'このワークスペースは信頼されていないため、ワークスペース用コンフィグは読み込んでいません。' }));
     }
     const errors = m.problems.filter(p => p.level === 'error'), warnings = m.problems.filter(p => p.level !== 'error');
     for (const [group, level, title] of [[errors, 'error', '読み込めなかった項目があります'], [warnings, 'warning', '確認してほしい点があります']]) {
       if (!group.length) continue;
-      list.push(el('div', { class: 'notice ' + level },
+      boxes.push(el('div', { class: 'notice ' + level },
         el('strong', { text: `${title}（${group.length}件）` }),
         el('ul', {}, ...group.map(p => el('li', { text: `[${sourceLabel(p.source)}] ${p.id}: ${p.message}` })))));
     }
-    if (!m.usingExample && m.items.length === 0 && !errors.length) {
-      list.push(el('div', { class: 'notice', text: '項目がありません。「コンフィグを開く」から items に項目を足してください。' }));
+    if (m.missingList) {
+      boxes.push(el('div', { class: 'notice warning', text: `選んでいたリスト「${m.missingList}」が見つからないので、すべての項目を表示しています。` }));
     }
-    notices.replaceChildren(...list);
+    if (!m.usingExample && m.items.length === 0 && !errors.length) {
+      boxes.push(el('div', { class: 'notice', text: m.list && m.totalItems
+        ? 'このリストには表示できる項目がありません。コンフィグの "lists" で項目の id を足してください。'
+        : '項目がありません。「コンフィグを開く」から items に項目を足してください。' }));
+    }
+    notices.replaceChildren(...boxes);
   }
 
   function render(m) {
@@ -162,7 +167,12 @@
     if (!focusKey) focusKey = pendingFocus;
     pendingFocus = null;
 
-    target.disabled = language.disabled = false;
+    const hasLists = m.lists.length > 0;
+    document.querySelectorAll('.list-part').forEach(e => { e.hidden = !hasLists; });
+    list.replaceChildren(el('option', { value: '', text: `すべての項目（${m.totalItems}）` }),
+      ...m.lists.map(l => el('option', { value: l.id, title: l.description, text: `${l.label}（${l.count}）` })));
+    list.value = m.list;
+    list.disabled = target.disabled = language.disabled = false;
     target.value = m.target;
     target.options[1].disabled = !m.hasWorkspace;
     language.replaceChildren(el('option', { value: '', text: '全言語' }), ...m.languages.map(l => el('option', { value: l, text: l })));
@@ -187,6 +197,7 @@
   }
 
   target.onchange = language.onchange = () => send({ type: 'scope', target: target.value, language: language.value });
+  list.onchange = () => send({ type: 'list', id: list.value });
   document.querySelectorAll('[data-command]').forEach(b => {
     b.onclick = () => vscode.postMessage({ type: 'command', command: b.getAttribute('data-command') });
   });

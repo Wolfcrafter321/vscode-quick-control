@@ -43,6 +43,7 @@ function activate(context) {
       reloadSoon();
     }),
     vscode.commands.registerCommand('quickControl.reload', () => panel.reload()),
+    vscode.commands.registerCommand('quickControl.selectList', () => panel.pickList()),
     vscode.commands.registerCommand('quickControl.copyAiGuide', () => copyAiGuide(context.extensionUri))
   );
 

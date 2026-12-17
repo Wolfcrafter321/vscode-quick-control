@@ -64,12 +64,14 @@ async function setup(configText) {
   if (configText !== null) fs.writeFileSync(file, configText);
   const fake = makeFakeVscode(file);
   const QuickControlPanel = loadPanelWith(fake.vscode);
-  const panel = new QuickControlPanel({ extensionUri: fake.vscode.Uri.file(path.join(__dirname, '..')) });
+  const memento = new Map();
+  const globalState = { get: (k, d) => (memento.has(k) ? memento.get(k) : d), update: async (k, v) => { memento.set(k, v); } };
+  const panel = new QuickControlPanel({ extensionUri: fake.vscode.Uri.file(path.join(__dirname, '..')), globalState });
   const posted = [];
   panel.view = { webview: { postMessage: async m => { posted.push(m); } } };
   await panel.onMessage({ type: 'ready' });
   const last = type => [...posted].reverse().find(m => m.type === type);
-  return { panel, fake, posted, last };
+  return { panel, fake, posted, last, memento };
 }
 
 const CONFIG = `{
@@ -80,6 +82,7 @@ const CONFIG = `{
     { "id": "ghost", "type": "toggle", "setting": "no.such.setting" },
     { "id": "fmt", "type": "command", "command": "editor.action.formatDocument", "args": [1] },
   ],
+  "lists": [ { "id": "small", "label": "少なめ", "items": ["fmt", "hints"] } ],
 }`;
 
 test('コンフィグの項目と実効値を画面に送る', async () => {
@@ -150,4 +153,30 @@ test('壊れたコンフィグは問題として表示し、例は出さない',
   assert.equal(state.usingExample, false);
   assert.equal(state.items.length, 0);
   assert.match(state.problems[0].message, /JSON の書き方/);
+});
+
+test('リストを切り替えると表示する項目と順番が変わり、選択を覚える', async () => {
+  const { panel, last, memento } = await setup(CONFIG);
+  assert.deepEqual(last('state').lists, [{ id: 'small', label: '少なめ', description: undefined, count: 2 }]);
+  await panel.onMessage({ type: 'list', id: 'small' });
+  let state = last('state');
+  assert.equal(state.list, 'small');
+  assert.deepEqual(state.items.map(i => i.id), ['fmt', 'hints']);
+  assert.equal(state.totalItems, 4);
+  assert.equal(memento.get('quickControl.list'), 'small');
+
+  await panel.onMessage({ type: 'list', id: 'nope' });
+  assert.equal(last('state').list, 'small');
+
+  await panel.onMessage({ type: 'list', id: '' });
+  state = last('state');
+  assert.equal(state.list, '');
+  assert.equal(state.items.length, 4);
+});
+
+test('リストに無い項目でも、コンフィグにあれば書き込める', async () => {
+  const { panel, fake } = await setup(CONFIG);
+  await panel.onMessage({ type: 'list', id: 'small' });
+  await panel.onMessage({ type: 'set', id: 'size', value: 12, target: 'global', language: '' });
+  assert.equal(fake.calls.update.at(-1).value, 12);
 });

@@ -2,7 +2,7 @@
   "name": "quick-control",
   "displayName": "Quick Control",
   "description": "サイドバーから好きな設定をすぐ切り替える近道パネル。項目は外部コンフィグで1つずつ足し引きできます。",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "uruifi-local",
   "repository": {
     "type": "git",
@@ -46,6 +46,12 @@
     },
     "commands": [
       {
+        "command": "quickControl.selectList",
+        "title": "表示するリストを切り替える",
+        "category": "Quick Control",
+        "icon": "$(list-filter)"
+      },
+      {
         "command": "quickControl.openConfig",
         "title": "コンフィグを開く",
         "category": "Quick Control",
@@ -71,6 +77,11 @@
     ],
     "menus": {
       "view/title": [
+        {
+          "command": "quickControl.selectList",
+          "when": "view == quickControl.panel",
+          "group": "navigation@0"
+        },
         {
           "command": "quickControl.openConfig",
           "when": "view == quickControl.panel",

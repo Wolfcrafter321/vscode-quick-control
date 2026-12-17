@@ -15,7 +15,7 @@
 src/extension.js      入口。パネル・コマンド・ファイル監視の登録
 src/panel.js          サイドバー（Webview）とのやり取り。設定の書き込みとコマンド実行
 src/configLoader.js   コンフィグの場所を決めて読む（VS Code API を使う）
-src/config.js         コンフィグの検査と合成（VS Code API を使わない）
+src/config.js         コンフィグ（項目とリスト）の検査・合成・リストの適用（VS Code API を使わない）
 src/jsonc.js          コメント・末尾カンマ付き JSON の読み込み（依存なし）
 src/settingLayers.js  どの階層（ユーザー／ワークスペース／言語別）の値が効いているか
 src/kinds/*.js        項目の種類。1種類 = 1ファイル

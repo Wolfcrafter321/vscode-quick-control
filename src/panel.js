@@ -4,6 +4,9 @@ const vscode = require('vscode');
 const { byType } = require('./kinds');
 const { LAYERS, winningLayer, ownField } = require('./settingLayers');
 const { loadAll } = require('./configLoader');
+const { applyList } = require('./config');
+
+const LIST_STATE_KEY = 'quickControl.list';
 
 const LANGUAGE_PATTERN = /^[\w+.#-]*$/;
 
@@ -14,7 +17,9 @@ class QuickControlPanel {
     this.view = undefined;
     this.language = '';
     this.target = 'global';
-    this.loaded = { items: [], problems: [], files: [], usingExample: false, untrusted: false };
+    // 選んでいるリスト（プリセット）。空なら全項目。ウィンドウを閉じても覚えておく
+    this.listId = (context.globalState && context.globalState.get(LIST_STATE_KEY, '')) || '';
+    this.loaded = { items: [], lists: [], problems: [], files: [], usingExample: false, untrusted: false };
     this.loading = this.reload();
   }
 
@@ -23,7 +28,7 @@ class QuickControlPanel {
     try {
       this.loaded = await loadAll(this.context.extensionUri);
     } catch (e) {
-      this.loaded = { items: [], problems: [{ id: '(読み込み)', level: 'error', message: String(e.message || e), source: '' }], files: [], usingExample: false, untrusted: false };
+      this.loaded = { items: [], lists: [], problems: [{ id: '(読み込み)', level: 'error', message: String(e.message || e), source: '' }], files: [], usingExample: false, untrusted: false };
     }
     await this.sync();
   }
@@ -47,7 +52,9 @@ class QuickControlPanel {
     if (this.target === 'workspace' && !this.hasWorkspace()) this.target = 'global';
     const cfg = this.config();
     const field = ownField(this.target, !!this.language);
-    const items = this.loaded.items.map(item => {
+    const lists = this.loaded.lists || [];
+    const shown = applyList(this.loaded.items, lists, this.listId);
+    const items = shown.items.map(item => {
       const kind = byType.get(item.type);
       if (!kind.writesSetting) return item;
       const inspected = cfg.inspect(item.setting);
@@ -76,6 +83,11 @@ class QuickControlPanel {
       usingExample: this.loaded.usingExample,
       files: this.loaded.files,
       problems: this.loaded.problems,
+      lists: lists.map(l => ({ id: l.id, label: l.label, description: l.description, count: l.items.length })),
+      // 選んでいたリストが消えたときは全項目に戻る（覚えている値は消さない）
+      list: shown.listId,
+      missingList: this.listId && !shown.listId ? this.listId : '',
+      totalItems: this.loaded.items.length,
       items
     });
   }
@@ -111,6 +123,9 @@ class QuickControlPanel {
           this.language = m.language;
           this.target = m.target === 'workspace' && this.hasWorkspace() ? 'workspace' : 'global';
           break;
+        case 'list':
+          if (!(await this.selectList(m.id))) return;
+          return;
         case 'set':
           await this.setValue(m);
           break;
@@ -129,6 +144,29 @@ class QuickControlPanel {
       await this.view?.webview.postMessage({ type: 'error', message: String((e && e.message) || e) });
     }
     await this.sync();
+  }
+
+  /** 表示するリストを切り替える。'' で全項目。 */
+  async selectList(id) {
+    if (typeof id !== 'string') return false;
+    if (id && !(this.loaded.lists || []).some(l => l.id === id)) return false;
+    this.listId = id;
+    if (this.context.globalState) await this.context.globalState.update(LIST_STATE_KEY, id);
+    await this.sync();
+    return true;
+  }
+
+  /** コマンドパレットからリストを選ぶ */
+  async pickList() {
+    const lists = this.loaded.lists || [];
+    if (!lists.length) {
+      vscode.window.showInformationMessage('リストがありません。コンフィグの "lists" にリストを書くと切り替えられます。');
+      return;
+    }
+    const picks = [{ label: 'すべての項目', id: '' }, ...lists.map(l => ({ label: l.label, description: `${l.items.length} 項目`, detail: l.description, id: l.id }))]
+      .map(p => ({ ...p, picked: p.id === this.listId, label: (p.id === this.listId ? '$(check) ' : '') + p.label }));
+    const pick = await vscode.window.showQuickPick(picks, { placeHolder: '表示する項目のリストを選ぶ' });
+    if (pick) await this.selectList(pick.id);
   }
 
   findItem(id) {

@@ -7,7 +7,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { loadConfigText } = require('../src/config');
+const { loadConfigText, mergeConfigs } = require('../src/config');
 
 const args = process.argv.slice(2);
 const files = args.length
@@ -24,10 +24,11 @@ for (const file of files) {
     failed = true;
     continue;
   }
-  const { items, problems } = loadConfigText(text, path.basename(file));
+  // mergeConfigs まで通すと、リストの中の存在しない id も見つかる
+  const { items, lists, problems } = mergeConfigs([loadConfigText(text, path.basename(file))]);
   const errors = problems.filter(p => p.level === 'error');
   const warnings = problems.filter(p => p.level !== 'error');
-  console.log(`${errors.length ? '✗' : '✓'} ${file}: 項目 ${items.length} 件、エラー ${errors.length} 件、注意 ${warnings.length} 件`);
+  console.log(`${errors.length ? '✗' : '✓'} ${file}: 項目 ${items.length} 件、リスト ${lists.length} 件、エラー ${errors.length} 件、注意 ${warnings.length} 件`);
   for (const p of problems) console.log(`   ${p.level === 'error' ? 'エラー' : '注意  '} ${p.id}: ${p.message}`);
   if (errors.length) failed = true;
 }

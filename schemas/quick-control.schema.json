@@ -14,6 +14,13 @@
     "$schema": {
       "type": "string"
     },
+    "lists": {
+      "type": "array",
+      "description": "リスト（プリセット）の並び。サイドバーの「リスト」で切り替えると、表示する項目と順番が変わります。",
+      "items": {
+        "$ref": "#/definitions/list"
+      }
+    },
     "items": {
       "type": "array",
       "description": "項目（1機能 = 1ブロック）の並び。上から順に表示します。",
@@ -101,6 +108,46 @@
     }
   },
   "definitions": {
+    "list": {
+      "type": "object",
+      "description": "リスト1つ = 1ブロック。items に並べた id の項目だけを、その順で表示します。",
+      "required": [
+        "id",
+        "items"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^//": {}
+      },
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+$",
+          "description": "リストの名前。ファイルの中で重ならない英数字（例: \"python\"）。"
+        },
+        "label": {
+          "type": "string",
+          "description": "切り替えの一覧に出す名前。省くと id を使います。"
+        },
+        "description": {
+          "type": "string",
+          "description": "リストの短い説明。"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true,
+          "description": "表示する項目の id を、表示したい順に並べます。"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "false にすると消さずに隠せます。"
+        }
+      }
+    },
     "toggle": {
       "type": "object",
       "description": "スイッチ。押すたびに設定を on と off の値で切り替えます。",
