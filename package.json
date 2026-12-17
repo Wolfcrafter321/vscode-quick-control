@@ -1,40 +1,151 @@
 {
-    "name": "quick-control",
-    "displayName": "Quick Control",
-    "description": "Quick settings sidebar",
-    "version": "0.1.0",
-    "publisher": "uruifi-local",
-    "engines": {
-        "vscode": "^1.85.0"
-    },
-    "categories": [
-        "Other"
-    ],
-    "main": "./extension.js",
-    "activationEvents": [
-        "onView:quickControl.panel"
-    ],
-    "contributes": {
-        "viewsContainers": {
-            "activitybar": [
-                {
-                    "id": "quickControl",
-                    "title": "Quick Control",
-                    "icon": "media/icon.svg"
-                }
-            ]
-        },
-        "views": {
-            "quickControl": [
-                {
-                    "id": "quickControl.panel",
-                    "name": "Settings",
-                    "type": "webview"
-                }
-            ]
-        }
-    },
-    "scripts": {
-         "package": "node -e \"require('node:fs').mkdirSync('dist', { recursive: true })\" && npx --yes @vscode/vsce package --no-dependencies --out dist/"
+  "name": "quick-control",
+  "displayName": "Quick Control",
+  "description": "サイドバーから好きな設定をすぐ切り替える近道パネル。項目は外部コンフィグで1つずつ足し引きできます。",
+  "version": "0.3.0",
+  "publisher": "uruifi-local",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Wolfcrafter321/vscode-quick-control.git"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./src/extension.js",
+  "extensionKind": [
+    "ui",
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "信頼されていないワークスペースでは、ワークスペース用コンフィグ（.vscode/quick-control.jsonc）を読み込みません。"
     }
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "quickControl",
+          "title": "Quick Control",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "quickControl": [
+        {
+          "id": "quickControl.panel",
+          "name": "Quick Control",
+          "type": "webview"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "quickControl.selectList",
+        "title": "表示するリストを切り替える",
+        "category": "Quick Control",
+        "icon": "$(list-filter)"
+      },
+      {
+        "command": "quickControl.openConfig",
+        "title": "コンフィグを開く",
+        "category": "Quick Control",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "quickControl.resetConfig",
+        "title": "コンフィグを初期状態に戻す",
+        "category": "Quick Control"
+      },
+      {
+        "command": "quickControl.openBackupFolder",
+        "title": "バックアップのフォルダを開く",
+        "category": "Quick Control"
+      },
+      {
+        "command": "quickControl.openWorkspaceConfig",
+        "title": "ワークスペース用コンフィグを開く",
+        "category": "Quick Control"
+      },
+      {
+        "command": "quickControl.reload",
+        "title": "コンフィグを読み直す",
+        "category": "Quick Control",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "quickControl.copyAiGuide",
+        "title": "AI に渡す説明をコピー",
+        "category": "Quick Control",
+        "icon": "$(copy)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "quickControl.selectList",
+          "when": "view == quickControl.panel",
+          "group": "navigation@0"
+        },
+        {
+          "command": "quickControl.openConfig",
+          "when": "view == quickControl.panel",
+          "group": "navigation@1"
+        },
+        {
+          "command": "quickControl.reload",
+          "when": "view == quickControl.panel",
+          "group": "navigation@2"
+        },
+        {
+          "command": "quickControl.copyAiGuide",
+          "when": "view == quickControl.panel",
+          "group": "1_more@1"
+        },
+        {
+          "command": "quickControl.openWorkspaceConfig",
+          "when": "view == quickControl.panel",
+          "group": "1_more@2"
+        },
+        {
+          "command": "quickControl.resetConfig",
+          "when": "view == quickControl.panel",
+          "group": "1_more@3"
+        },
+        {
+          "command": "quickControl.openBackupFolder",
+          "when": "view == quickControl.panel",
+          "group": "1_more@4"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Quick Control",
+      "properties": {
+        "quickControl.configFile": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "ユーザー用コンフィグの場所。空なら `~/.vscode-quick-control/quick-control.jsonc`。`~` や `${userHome}` を使えます。"
+        }
+      }
+    },
+    "jsonValidation": [
+      {
+        "fileMatch": "quick-control.jsonc",
+        "url": "./schemas/quick-control.schema.json"
+      }
+    ]
+  },
+  "scripts": {
+    "test": "node --test",
+    "check": "node scripts/check-config.js",
+    "lint": "node scripts/lint.js",
+    "package": "node -e \"require('node:fs').mkdirSync('dist', { recursive: true })\" && npx --yes @vscode/vsce package --no-dependencies --skip-license --out dist/"
+  }
 }

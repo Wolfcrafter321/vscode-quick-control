@@ -1,2 +1,7 @@
 .vscode/**
+.github/**
+test/**
+dist/**
 *.vsix
+AGENTS.md
+CLAUDE.md

@@ -1,0 +1,113 @@
+// Quick Control のコンフィグ（初期状態）。サイドバーに並ぶ項目を、ここで足したり消したりします。
+// 初期状態に戻したいときは、コマンド「Quick Control: コンフィグを初期状態に戻す」を使います（今のファイルはバックアップに残ります）。
+// 保存するとサイドバーにすぐ反映されます（拡張の作り直しは不要です）。
+//
+// ルール（人にもAIにも）:
+//   - 1つの機能 = "items" の中の { ... } 1ブロック。足すときはブロックを1つ足し、消すときはブロックごと消す。
+//   - "id" は他と重ならない英数字の名前。"type" は toggle / select / number / text / command のどれか。
+//   - 一時的に隠すだけなら "enabled": false を書く。
+//   - "lists" はプリセット（表示する項目の組み合わせ）。1リスト = 1ブロックで、項目の id を表示したい順に並べる。
+//     サイドバー一番上のドロップダウンで切り替えられる（「すべての項目」はいつも選べる）。いらなければ "lists" ごと消してよい。
+//   - コメント（// や /* */）と末尾のカンマは書いてよい。
+//   - 書き方の詳しい説明: https://github.com/Wolfcrafter321/vscode-quick-control/blob/main/docs/AI_GUIDE.md
+{
+  "items": [
+    {
+      "id": "inlay-hints",
+      "type": "toggle",
+      "label": "インレイヒント",
+      "category": "エディタ",
+      "description": "型や引数名をコードの中に小さく表示します。",
+      "setting": "editor.inlayHints.enabled",
+      "on": "on",
+      "off": "off"
+    },
+    {
+      "id": "minimap",
+      "type": "toggle",
+      "label": "ミニマップ",
+      "category": "エディタ",
+      "setting": "editor.minimap.enabled"
+    },
+    {
+      "id": "word-wrap",
+      "type": "select",
+      "label": "折り返し",
+      "category": "エディタ",
+      "setting": "editor.wordWrap",
+      "options": [
+        { "value": "off", "label": "しない" },
+        { "value": "on", "label": "画面の幅で" },
+        { "value": "wordWrapColumn", "label": "指定の桁で" },
+        { "value": "bounded", "label": "画面の幅か指定の桁の短い方" }
+      ]
+    },
+    {
+      "id": "font-size",
+      "type": "number",
+      "label": "文字サイズ",
+      "category": "エディタ",
+      "setting": "editor.fontSize",
+      "min": 8,
+      "max": 40,
+      "step": 1
+    },
+    {
+      "id": "font-family",
+      "type": "text",
+      "label": "フォント",
+      "category": "エディタ",
+      "setting": "editor.fontFamily",
+      "placeholder": "Consolas, 'Courier New', monospace"
+    },
+    {
+      "id": "auto-save",
+      "type": "select",
+      "label": "自動保存",
+      "category": "ファイル",
+      "setting": "files.autoSave",
+      "options": ["off", "afterDelay", "onFocusChange", "onWindowChange"]
+    },
+    {
+      "id": "format-document",
+      "type": "command",
+      "label": "ドキュメントを整形",
+      "category": "操作",
+      "command": "editor.action.formatDocument"
+    },
+    {
+      "id": "zen-mode",
+      "type": "command",
+      "label": "Zen モード",
+      "category": "操作",
+      "description": "まわりを隠して編集に集中します。もう一度押すと戻ります。",
+      "command": "workbench.action.toggleZenMode"
+    }
+  ],
+  "lists": [
+    {
+      "id": "nothing",
+      "label": "何もなし",
+      "description": "何も表示しない",
+      "items": []
+    },
+    {
+      "id": "basic",
+      "label": "いろいろセット",
+      "description": "最初から入っている項目ひととおり",
+      "items": ["inlay-hints", "minimap", "word-wrap", "font-size", "font-family", "auto-save", "format-document", "zen-mode"]
+    },
+    {
+      "id": "coding",
+      "label": "コードを書く",
+      "description": "プログラミング中によく触る項目",
+      "items": ["inlay-hints", "minimap", "format-document", "font-size"]
+    },
+    {
+      "id": "writing",
+      "label": "文章を書く",
+      "description": "Markdown などの文章向け",
+      "items": ["word-wrap", "zen-mode", "font-family", "auto-save"]
+    }
+  ]
+}
