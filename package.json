@@ -63,6 +63,11 @@
         "category": "Quick Control"
       },
       {
+        "command": "quickControl.openBackupFolder",
+        "title": "バックアップのフォルダを開く",
+        "category": "Quick Control"
+      },
+      {
         "command": "quickControl.openWorkspaceConfig",
         "title": "ワークスペース用コンフィグを開く",
         "category": "Quick Control"
@@ -111,6 +116,11 @@
           "command": "quickControl.resetConfig",
           "when": "view == quickControl.panel",
           "group": "1_more@3"
+        },
+        {
+          "command": "quickControl.openBackupFolder",
+          "when": "view == quickControl.panel",
+          "group": "1_more@4"
         }
       ]
     },

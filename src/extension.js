@@ -3,7 +3,7 @@
 const vscode = require('vscode');
 const path = require('node:path');
 const { QuickControlPanel } = require('./panel');
-const { FILE_NAME, userConfigUri, openUserConfig, resetUserConfig, openWorkspaceConfig, readText } = require('./configLoader');
+const { FILE_NAME, userConfigUri, openUserConfig, resetUserConfig, openBackupFolder, openWorkspaceConfig, readText } = require('./configLoader');
 
 /** @param {vscode.ExtensionContext} context */
 function activate(context) {
@@ -45,6 +45,7 @@ function activate(context) {
       reloadSoon();
       vscode.window.showInformationMessage(backup ? `初期のコンフィグに戻しました。前のファイルは ${backup} に残しています。` : '初期のコンフィグを作りました。');
     }),
+    vscode.commands.registerCommand('quickControl.openBackupFolder', () => openBackupFolder()),
     vscode.commands.registerCommand('quickControl.openWorkspaceConfig', async () => {
       await openWorkspaceConfig();
       reloadSoon();

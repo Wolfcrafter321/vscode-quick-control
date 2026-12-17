@@ -126,6 +126,18 @@ async function resetUserConfig(extensionUri) {
   return backup;
 }
 
+/** バックアップを置くフォルダ（ユーザー用コンフィグと同じフォルダ）を OS のファイル画面で開く */
+async function openBackupFolder() {
+  const dir = vscode.Uri.file(path.dirname(userConfigUri().fsPath));
+  try {
+    await vscode.workspace.fs.stat(dir);
+  } catch {
+    vscode.window.showInformationMessage('まだフォルダがありません。「コンフィグを開く」か「コンフィグを初期状態に戻す」で作られます。');
+    return false;
+  }
+  return vscode.env.openExternal(dir);
+}
+
 const WORKSPACE_TEMPLATE = `// このワークスペースだけで使う Quick Control の項目です。
 // ユーザー用コンフィグと同じ書き方です。同じ "id" を書くとユーザー用の項目を上書きし、
 // "enabled": false を書くとその項目をこのワークスペースでは隠します。
@@ -160,4 +172,4 @@ async function openWorkspaceConfig() {
   await vscode.window.showTextDocument(entry.uri);
 }
 
-module.exports = { FILE_NAME, backupName, resetUserConfig, userConfigUri, workspaceConfigEntries, loadAll, openUserConfig, openWorkspaceConfig, readText };
+module.exports = { FILE_NAME, backupName, resetUserConfig, openBackupFolder, userConfigUri, workspaceConfigEntries, loadAll, openUserConfig, openWorkspaceConfig, readText };
