@@ -47,7 +47,8 @@ function activate(context) {
     }),
     vscode.commands.registerCommand('quickControl.openBackupFolder', () => openBackupFolder()),
     vscode.commands.registerCommand('quickControl.openWorkspaceConfig', async () => {
-      await openWorkspaceConfig();
+      const opened = await openWorkspaceConfig(context.extensionUri);
+      if (opened === 'user') watchUserConfig();
       reloadSoon();
     }),
     vscode.commands.registerCommand('quickControl.reload', () => panel.reload()),

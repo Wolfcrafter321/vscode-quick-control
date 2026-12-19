@@ -15,7 +15,7 @@ Quick Control は VS Code のサイドバーに「よく切り替える設定」
 ファイルの場所（ふつうはこれ）:
 
 - ユーザー用: `~/.vscode-quick-control/quick-control.jsonc`（Windows は `C:\Users\<名前>\.vscode-quick-control\quick-control.jsonc`）
-- ワークスペース用（任意）: `<フォルダ>/.vscode/quick-control.jsonc`。同じ `id` を書くとユーザー用を上書きし、`"enabled": false` でそのワークスペースだけ隠せる。
+- フォルダ専用（任意。ふだんはユーザー用だけで足りる）: `<フォルダ>/.vscode/quick-control.jsonc`。同じ `id` を書くとユーザー用を上書きし、`"enabled": false` でそのワークスペースだけ隠せる。
 
 保存すると、サイドバーにすぐ反映されます。書き間違いがあると、サイドバーの上に赤い枠で理由が出ます。
 

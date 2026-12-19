@@ -2,7 +2,7 @@
   "name": "quick-control",
   "displayName": "Quick Control",
   "description": "サイドバーから好きな設定をすぐ切り替える近道パネル。項目は外部コンフィグで1つずつ足し引きできます。",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "publisher": "uruifi-local",
   "repository": {
     "type": "git",
@@ -64,12 +64,12 @@
       },
       {
         "command": "quickControl.openBackupFolder",
-        "title": "バックアップのフォルダを開く",
+        "title": "コンフィグのフォルダを開く（バックアップもここ）",
         "category": "Quick Control"
       },
       {
         "command": "quickControl.openWorkspaceConfig",
-        "title": "ワークスペース用コンフィグを開く",
+        "title": "このフォルダ専用のコンフィグを開く",
         "category": "Quick Control"
       },
       {
@@ -109,18 +109,18 @@
         },
         {
           "command": "quickControl.openWorkspaceConfig",
-          "when": "view == quickControl.panel",
-          "group": "1_more@2"
+          "when": "view == quickControl.panel && workspaceFolderCount > 0",
+          "group": "2_folder@1"
         },
         {
           "command": "quickControl.resetConfig",
           "when": "view == quickControl.panel",
-          "group": "1_more@3"
+          "group": "1_more@2"
         },
         {
           "command": "quickControl.openBackupFolder",
           "when": "view == quickControl.panel",
-          "group": "1_more@4"
+          "group": "1_more@3"
         }
       ]
     },

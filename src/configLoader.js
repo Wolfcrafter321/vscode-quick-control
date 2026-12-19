@@ -63,16 +63,17 @@ async function loadAll(extensionUri) {
   };
 
   const userExists = await readOne(userUri, 'user', 'ユーザー');
-  let workspaceExists = false;
   for (const { folder, uri } of workspaceConfigEntries()) {
-    if (await readOne(uri, `workspace:${folder.name}`, `ワークスペース（${folder.name}）`)) workspaceExists = true;
+    await readOne(uri, `workspace:${folder.name}`, `ワークスペース（${folder.name}）`);
   }
 
+  // ユーザー用コンフィグが無いときは初期コンフィグを土台にする。
+  // ワークスペース用コンフィグはその上に重ねる（空のワークスペース用だけで画面が空にならないように）。
   let usingExample = false;
-  if (!userExists && !workspaceExists) {
+  if (!userExists) {
     const text = await readText(defaultConfigUri(extensionUri));
     if (text !== null) {
-      results.push(loadConfigText(text, 'default'));
+      results.unshift(loadConfigText(text, 'default'));
       usingExample = true;
     }
   }
@@ -126,19 +127,50 @@ async function resetUserConfig(extensionUri) {
   return backup;
 }
 
-/** バックアップを置くフォルダ（ユーザー用コンフィグと同じフォルダ）を OS のファイル画面で開く */
-async function openBackupFolder() {
-  const dir = vscode.Uri.file(path.dirname(userConfigUri().fsPath));
+/**
+ * OS のファイル画面（Finder／エクスプローラーなど）で見せるもの。
+ * フォルダそのものを渡すと、Mac では親フォルダ（ホーム）が開き、隠しフォルダ .vscode-quick-control が見えない。
+ * そこで中のファイルを選んだ状態で開く: コンフィグ → いちばん新しいバックアップ → フォルダ の順。
+ * @returns {Promise<vscode.Uri|null>} フォルダが無ければ null
+ */
+async function revealTarget() {
+  const uri = userConfigUri();
+  const dir = vscode.Uri.file(path.dirname(uri.fsPath));
+  let entries;
   try {
-    await vscode.workspace.fs.stat(dir);
+    entries = await vscode.workspace.fs.readDirectory(dir);
   } catch {
+    return null;
+  }
+  const names = entries.filter(([, type]) => type === vscode.FileType.File).map(([name]) => name);
+  if (names.includes(path.basename(uri.fsPath))) return uri;
+  const ext = path.extname(uri.fsPath) || '.jsonc';
+  const prefix = `${path.basename(uri.fsPath, ext)}.backup-`;
+  const backups = names.filter(n => n.startsWith(prefix) && n.endsWith(ext)).sort();
+  if (backups.length) return vscode.Uri.file(path.join(dir.fsPath, backups[backups.length - 1]));
+  return dir;
+}
+
+/** コンフィグとバックアップのフォルダを OS のファイル画面で開く */
+async function openBackupFolder() {
+  const target = await revealTarget();
+  if (!target) {
     vscode.window.showInformationMessage('まだフォルダがありません。「コンフィグを開く」か「コンフィグを初期状態に戻す」で作られます。');
     return false;
   }
-  return vscode.env.openExternal(dir);
+  const dir = target.fsPath === path.dirname(userConfigUri().fsPath) ? target.fsPath : path.dirname(target.fsPath);
+  try {
+    await vscode.commands.executeCommand('revealFileInOS', target);
+    return true;
+  } catch {
+    // リモート接続中や Web 版など、ファイル画面を開けない環境では場所を伝える
+    const copy = await vscode.window.showInformationMessage(`ファイル画面を開けませんでした。フォルダの場所: ${dir}`, '場所をコピー');
+    if (copy === '場所をコピー') await vscode.env.clipboard.writeText(dir);
+    return false;
+  }
 }
 
-const WORKSPACE_TEMPLATE = `// このワークスペースだけで使う Quick Control の項目です。
+const WORKSPACE_TEMPLATE = `// このフォルダだけで使う Quick Control の項目です（ふだん使うのはユーザー用コンフィグ）。
 // ユーザー用コンフィグと同じ書き方です。同じ "id" を書くとユーザー用の項目を上書きし、
 // "enabled": false を書くとその項目をこのワークスペースでは隠します。
 // 書き方: https://github.com/Wolfcrafter321/vscode-quick-control/blob/main/docs/AI_GUIDE.md
@@ -148,8 +180,12 @@ const WORKSPACE_TEMPLATE = `// このワークスペースだけで使う Quick 
 }
 `;
 
-/** ワークスペース用コンフィグを開く。無ければ空のひな形を作る。 */
-async function openWorkspaceConfig() {
+/**
+ * このフォルダ専用のコンフィグ（.vscode/quick-control.jsonc）を開く。
+ * 無いときは、場所を見せて確かめてから空のひな形を作る（ユーザー用と取り違えて作らないように）。
+ * @param {vscode.Uri} [extensionUri] 「ユーザー用を開く」を選んだときに使う
+ */
+async function openWorkspaceConfig(extensionUri) {
   if (!vscode.workspace.isTrusted) {
     vscode.window.showWarningMessage('このワークスペースは信頼されていないため、ワークスペース用コンフィグは使えません。');
     return;
@@ -166,10 +202,25 @@ async function openWorkspaceConfig() {
     entry = pick.entry;
   }
   if ((await readText(entry.uri)) === null) {
+    const create = 'このフォルダ用に作る';
+    const openUser = 'ユーザー用コンフィグを開く';
+    const answer = await vscode.window.showInformationMessage(
+      `「${entry.folder.name}」専用のコンフィグはまだありません。作りますか？`,
+      {
+        modal: true,
+        detail: `作る場所: ${entry.uri.fsPath}\n\nふだん項目を足し引きするのはユーザー用コンフィグ（${userConfigUri().fsPath}）です。フォルダ専用のコンフィグは、このフォルダを開いたときだけ項目を足したり隠したりしたいときに使います。`
+      },
+      create, openUser);
+    if (answer === openUser && extensionUri) {
+      await openUserConfig(extensionUri);
+      return 'user';
+    }
+    if (answer !== create) return undefined;
     await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(entry.folder.uri, '.vscode'));
     await vscode.workspace.fs.writeFile(entry.uri, new TextEncoder().encode(WORKSPACE_TEMPLATE));
   }
   await vscode.window.showTextDocument(entry.uri);
+  return 'workspace';
 }
 
-module.exports = { FILE_NAME, backupName, resetUserConfig, openBackupFolder, userConfigUri, workspaceConfigEntries, loadAll, openUserConfig, openWorkspaceConfig, readText };
+module.exports = { FILE_NAME, backupName, revealTarget, resetUserConfig, openBackupFolder, userConfigUri, workspaceConfigEntries, loadAll, openUserConfig, openWorkspaceConfig, readText };
