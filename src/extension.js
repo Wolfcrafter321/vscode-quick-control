@@ -3,7 +3,7 @@
 const vscode = require('vscode');
 const path = require('node:path');
 const { QuickControlPanel } = require('./panel');
-const { FILE_NAME, userConfigUri, openUserConfig, resetUserConfig, openBackupFolder, openWorkspaceConfig, readText } = require('./configLoader');
+const { FILE_NAME, userConfigUri, ensureUserConfig, openUserConfig, resetUserConfig, openBackupFolder, openWorkspaceConfig, readText } = require('./configLoader');
 
 /** @param {vscode.ExtensionContext} context */
 function activate(context) {
@@ -53,7 +53,10 @@ function activate(context) {
     }),
     vscode.commands.registerCommand('quickControl.reload', () => panel.reload()),
     vscode.commands.registerCommand('quickControl.selectList', () => panel.pickList()),
-    vscode.commands.registerCommand('quickControl.copyAiGuide', () => copyAiGuide(context.extensionUri))
+    vscode.commands.registerCommand('quickControl.copyAiGuide', async () => {
+      const created = await copyAiGuide(context.extensionUri);
+      if (created) { watchUserConfig(); reloadSoon(); }
+    })
   );
 
   // ワークスペース用コンフィグの監視
@@ -72,21 +75,36 @@ function activate(context) {
   );
 }
 
-/** AI に渡す説明（docs/AI_GUIDE.md）とコンフィグの場所をクリップボードに入れる */
+/**
+ * AI に渡す説明（docs/AI_GUIDE.md）とコンフィグの場所をクリップボードに入れる。
+ * AI が「ファイルが無い」と迷ってフォルダの .vscode に作ってしまわないよう、
+ * ユーザー用コンフィグが無ければ先に初期コンフィグから作っておく。
+ * @returns {Promise<boolean>} ユーザー用コンフィグを新しく作ったか
+ */
 async function copyAiGuide(extensionUri) {
+  const { uri, created } = await ensureUserConfig(extensionUri);
   const guide = await readText(vscode.Uri.joinPath(extensionUri, 'docs', 'AI_GUIDE.md'));
-  const header = [
+  await vscode.env.clipboard.writeText(aiGuideHeader(uri.fsPath) + (guide || ''));
+  vscode.window.showInformationMessage(created
+    ? `AI に渡す説明をコピーしました。コンフィグがまだ無かったので、初期のコンフィグを ${uri.fsPath} に作りました。AI とのチャットに貼り付けて、やりたいことを書き足してください。`
+    : 'AI に渡す説明をコピーしました。AI とのチャットに貼り付けて、やりたいことを書き足してください。');
+  return created;
+}
+
+/** AI に渡す説明の頭に付ける文。編集するファイルを1つに決めて伝える */
+function aiGuideHeader(configPath) {
+  return [
     'VS Code 拡張「Quick Control」のコンフィグを編集してほしいです。',
-    `コンフィグファイル: ${userConfigUri().fsPath}`,
+    `編集するファイル: ${configPath}`,
+    '（このファイルはもうあります。今サイドバーに出ている項目が入っているので、このファイルに足し引きしてください。',
+    '　開いているフォルダの .vscode/quick-control.jsonc は、わたしが頼んだとき以外は作らないでください。）',
     'やりたいこと: （ここに「〇〇を切り替えるスイッチを足したい」「△△を消したい」などを書く）',
     '',
     '--- 以下はコンフィグの書き方 ---',
     ''
   ].join('\n');
-  await vscode.env.clipboard.writeText(header + (guide || ''));
-  vscode.window.showInformationMessage('AI に渡す説明をコピーしました。AI とのチャットに貼り付けて、やりたいことを書き足してください。');
 }
 
 function deactivate() {}
 
-module.exports = { activate, deactivate };
+module.exports = { activate, deactivate, aiGuideHeader };

@@ -88,10 +88,20 @@ async function writeDefault(extensionUri, uri) {
   await vscode.workspace.fs.writeFile(uri, text);
 }
 
+/**
+ * ユーザー用コンフィグが無ければ初期コンフィグから作る。
+ * @returns {Promise<{uri: vscode.Uri, created: boolean}>}
+ */
+async function ensureUserConfig(extensionUri) {
+  const uri = userConfigUri();
+  if ((await readText(uri)) !== null) return { uri, created: false };
+  await writeDefault(extensionUri, uri);
+  return { uri, created: true };
+}
+
 /** ユーザー用コンフィグを開く。無ければ初期コンフィグから作る。 */
 async function openUserConfig(extensionUri) {
-  const uri = userConfigUri();
-  if ((await readText(uri)) === null) await writeDefault(extensionUri, uri);
+  const { uri } = await ensureUserConfig(extensionUri);
   await vscode.window.showTextDocument(uri);
 }
 
@@ -223,4 +233,4 @@ async function openWorkspaceConfig(extensionUri) {
   return 'workspace';
 }
 
-module.exports = { FILE_NAME, backupName, revealTarget, resetUserConfig, openBackupFolder, userConfigUri, workspaceConfigEntries, loadAll, openUserConfig, openWorkspaceConfig, readText };
+module.exports = { FILE_NAME, backupName, revealTarget, resetUserConfig, openBackupFolder, userConfigUri, workspaceConfigEntries, loadAll, ensureUserConfig, openUserConfig, openWorkspaceConfig, readText };

@@ -170,3 +170,33 @@ test('フォルダ専用コンフィグは初期コンフィグの上に重な�
   assert.equal(loaded.items.some(i => i.id === 'zen-mode'), false);
   assert.ok(loaded.items.length > 0);
 });
+
+test('AI 用の説明の前に、ユーザー用コンフィグが無ければ初期コンフィグから作る', async () => {
+  const user = path.join(tempDir(), '.vscode-quick-control', 'quick-control.jsonc');
+  const { vscode } = makeFake({ configFile: user });
+  const loader = loadWith(vscode);
+  let r = await loader.ensureUserConfig(vscode.Uri.file(ROOT));
+  assert.equal(r.created, true);
+  assert.equal(fs.readFileSync(user, 'utf8'), fs.readFileSync(path.join(ROOT, 'defaults', 'quick-control.jsonc'), 'utf8'));
+  fs.writeFileSync(user, '{ "items": [] }');
+  r = await loader.ensureUserConfig(vscode.Uri.file(ROOT));
+  assert.equal(r.created, false);
+  assert.equal(fs.readFileSync(user, 'utf8'), '{ "items": [] }');
+});
+
+test('AI 用の説明の頭は、編集するファイルを1つ示し、フォルダ専用を勝手に作らないよう伝える', () => {
+  const { vscode } = makeFake({ configFile: '' });
+  const original = Module._load;
+  Module._load = function (request, ...rest) { return request === 'vscode' ? vscode : original.call(this, request, ...rest); };
+  let ext;
+  try {
+    for (const k of Object.keys(require.cache)) if (k.includes(`${path.sep}src${path.sep}`)) delete require.cache[k];
+    ext = require('../src/extension');
+  } finally {
+    Module._load = original;
+  }
+  const header = ext.aiGuideHeader('/Users/someone/.vscode-quick-control/quick-control.jsonc');
+  assert.match(header, /編集するファイル: \/Users\/someone\/\.vscode-quick-control\/quick-control\.jsonc/);
+  assert.match(header, /もうあります/);
+  assert.match(header, /\.vscode\/quick-control\.jsonc は、わたしが頼んだとき以外は作らないで/);
+});
